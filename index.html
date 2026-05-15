@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UB Café Intelligence — Ulaanbaatar Coffee Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --cream:#faf6f0;--cream2:#f3ece0;--cream3:#ede3d4;
+  --sage:#7d9b76;--sage-light:#a8c4a2;--sage-dark:#556b50;
+  --gold:#c49a3c;--gold-light:#e0b85a;--gold-pale:#f5e9c8;
+  --espresso:#3b2314;--espresso2:#5c3a20;--espresso3:#7a4f30;
+  --text:#2d1f0e;--text2:#5a3e28;--muted:#9b8070;
+  --border:#d9ccb8;--card:#fffdf8;
+  --study:#7d9b76;--business:#c49a3c;--family:#c0724a;
+  --premium:#8b5e8c;--midrange:#5b7fa6;--budget:#5a9070;
+  --shadow:0 2px 16px rgba(59,35,20,.08);
+  --shadow-md:0 4px 24px rgba(59,35,20,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  background:var(--cream);color:var(--text);
+  font-family:'DM Sans',sans-serif;font-size:13px;min-height:100vh;
+  background-image:
+    radial-gradient(ellipse at 10% 0%,rgba(196,154,60,.08) 0%,transparent 50%),
+    radial-gradient(ellipse at 90% 100%,rgba(125,155,118,.08) 0%,transparent 50%);
+}
+
+/* ── HEADER ── */
+.header{
+  background:var(--espresso);
+  background-image:linear-gradient(135deg,var(--espresso) 0%,var(--espresso2) 100%);
+  color:var(--cream);padding:0 28px;height:60px;
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 2px 20px rgba(59,35,20,.3);position:sticky;top:0;z-index:200;
+}
+.header-brand{display:flex;align-items:center;gap:12px;}
+.brand-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--gold) 0%,var(--gold-light) 100%);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;box-shadow:0 2px 8px rgba(196,154,60,.4);
+}
+.brand-name{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;color:var(--cream);}
+.brand-sub{font-size:11px;color:rgba(255,255,255,.5);font-weight:300;}
+.header-nav{display:flex;gap:2px;}
+.nav-btn{
+  padding:7px 15px;border-radius:8px;font-size:12px;font-weight:500;
+  cursor:pointer;color:rgba(255,255,255,.6);transition:all .2s;
+  border:none;background:none;font-family:'DM Sans',sans-serif;
+}
+.nav-btn:hover{color:var(--cream);background:rgba(255,255,255,.1);}
+.nav-btn.active{color:var(--espresso);background:var(--gold);}
+.header-badges{display:flex;gap:8px;}
+.hbadge{padding:4px 12px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;}
+.hbadge-gold{background:rgba(196,154,60,.2);color:var(--gold-light);border:1px solid rgba(196,154,60,.3);}
+.hbadge-sage{background:rgba(125,155,118,.2);color:var(--sage-light);border:1px solid rgba(125,155,118,.3);}
+
+/* ── LANGUAGE SWITCHER ── */
+.lang-switcher{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.08);border-radius:10px;padding:4px;}
+.lang-btn{
+  padding:4px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;
+  color:rgba(255,255,255,.55);transition:all .18s;border:none;background:none;
+  font-family:'DM Sans',sans-serif;letter-spacing:.02em;
+}
+.lang-btn:hover{color:var(--cream);background:rgba(255,255,255,.12);}
+.lang-btn.active{color:var(--espresso);background:var(--gold);}
+
+/* ── FILTER BAR ── */
+.filterbar{
+  background:var(--card);border-bottom:1px solid var(--border);
+  padding:10px 28px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  box-shadow:var(--shadow);
+}
+.filter-label{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+.filter-group{display:flex;gap:6px;flex-wrap:wrap;}
+.chip{
+  padding:5px 14px;border-radius:20px;font-size:11px;font-weight:500;cursor:pointer;
+  transition:all .15s;font-family:'DM Sans',sans-serif;
+  border:1px solid var(--border);color:var(--muted);background:var(--cream);
+}
+.chip:hover{border-color:var(--gold);color:var(--gold);}
+.chip.active{border-color:var(--gold);background:var(--gold-pale);color:var(--espresso2);font-weight:600;}
+.chip.study.active{border-color:var(--sage);background:rgba(125,155,118,.12);color:var(--sage-dark);}
+.chip.family.active{border-color:var(--family);background:rgba(192,114,74,.1);color:var(--family);}
+
+/* ── PAGES ── */
+.page{display:none;}.page.active{display:block;}
+.grid{display:grid;gap:16px;padding:20px 28px;}
+
+/* ── CARDS ── */
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:18px 20px;box-shadow:var(--shadow);
+  position:relative;overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--accent-line,transparent);border-radius:14px 14px 0 0;
+}
+.card-title{
+  font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;
+  color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:6px;
+}
+
+/* ── KPI ── */
+.kpi-row{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:14px;}
+.kpi-card{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:18px 20px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+  transition:transform .2s,box-shadow .2s;
+}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.kpi-card::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:3px;
+  background:var(--kpi-line,var(--border));border-radius:0 0 14px 14px;
+}
+.kpi-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px;}
+.kpi-value{font-size:30px;font-weight:700;color:var(--kpi-color,var(--text));font-family:'DM Mono',monospace;line-height:1;}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:5px;}
+.kpi-icon{position:absolute;right:16px;top:18px;font-size:22px;opacity:.25;}
+
+/* ── CHARTS ── */
+.chart-wrap{position:relative;height:220px;}
+.chart-wrap.tall{height:280px;}
+.chart-wrap.short{height:160px;}
+
+/* ── GRID COLUMNS ── */
+.col-4{grid-column:span 4;}.col-5{grid-column:span 5;}
+.col-6{grid-column:span 6;}.col-7{grid-column:span 7;}
+.col-8{grid-column:span 8;}.col-12{grid-column:1/-1;}
+
+/* ── TABLE ── */
+.data-table{width:100%;border-collapse:collapse;}
+.data-table th{
+  font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--muted);padding:8px 12px;text-align:left;
+  border-bottom:2px solid var(--border);background:var(--cream2);
+}
+.data-table td{padding:9px 12px;font-size:12px;border-bottom:1px solid var(--cream3);}
+.data-table tr:hover td{background:var(--gold-pale);}
+.data-table tr:last-child td{border-bottom:none;}
+.table-scroll{overflow-y:auto;max-height:340px;border-radius:10px;border:1px solid var(--border);}
+.table-scroll::-webkit-scrollbar{width:4px;}
+.table-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+/* ── PILLS ── */
+.cluster-pill{display:inline-block;padding:3px 10px;border-radius:12px;font-size:10px;font-weight:600;}
+.cluster-study{background:rgba(125,155,118,.15);color:var(--sage-dark);}
+.cluster-business{background:rgba(196,154,60,.15);color:var(--espresso2);}
+.cluster-family{background:rgba(192,114,74,.15);color:var(--family);}
+.feat-yes{color:var(--sage-dark);font-size:11px;font-weight:600;}
+.feat-no{color:var(--muted);font-size:11px;}
+
+/* ── DONUT ── */
+.donut-wrap{display:flex;align-items:center;gap:24px;}
+.donut-chart-wrap{width:140px;height:140px;flex-shrink:0;}
+.donut-legend{display:flex;flex-direction:column;gap:10px;}
+.donut-legend-item{display:flex;align-items:center;gap:8px;}
+.donut-legend-swatch{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+.donut-legend-label{font-size:12px;color:var(--text2);flex:1;}
+.donut-legend-val{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;}
+
+/* ── BARS ── */
+.bar-list{display:flex;flex-direction:column;gap:12px;}
+.bar-header{display:flex;justify-content:space-between;margin-bottom:5px;font-size:12px;}
+.bar-name{color:var(--text);font-weight:500;}
+.bar-val{color:var(--muted);font-family:'DM Mono',monospace;font-size:11px;}
+.bar-track{height:6px;background:var(--cream3);border-radius:4px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;transition:width .6s ease;}
+
+/* ── SCATTER LEGEND ── */
+.scatter-legend{display:flex;gap:20px;flex-wrap:wrap;margin-top:10px;}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);}
+.legend-dot{width:9px;height:9px;border-radius:50%;}
+
+/* ── ML ── */
+.model-comparison{display:flex;flex-direction:column;gap:14px;}
+.model-row{display:flex;align-items:center;gap:12px;}
+.model-name{width:80px;font-size:11px;font-weight:600;color:var(--text);}
+.model-bar-wrap{flex:1;}
+.model-acc{font-size:12px;font-family:'DM Mono',monospace;color:var(--gold);width:44px;text-align:right;}
+.stat-box{background:var(--cream2);border-radius:10px;padding:14px 16px;margin-bottom:10px;}
+.stat-box-label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px;}
+.stat-box-val{font-size:30px;font-weight:700;font-family:'DM Mono',monospace;color:var(--espresso);}
+.stat-box-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* ── PAGE HEADING ── */
+.page-heading{
+  grid-column:1/-1;padding-bottom:8px;border-bottom:1px solid var(--border);
+  display:flex;align-items:baseline;gap:12px;
+}
+.page-heading h1{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--espresso);}
+.page-heading span{font-size:12px;color:var(--muted);}
+
+/* ── PAGE GRIDS ── */
+#page-overview .grid,#page-reviews .grid,#page-menu .grid,
+#page-ml .grid,#page-shops .grid,#page-gps .grid,#page-recommend .grid{
+  grid-template-columns:repeat(12,1fr);
+}
+
+/* ══════════════════════════════════════════
+   UPGRADE 1 — LIVE SEARCH (Shops page)
+══════════════════════════════════════════ */
+.search-bar-wrap{
+  grid-column:1/-1;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.search-input-wrap{
+  flex:1;min-width:220px;position:relative;
+}
+.search-input-wrap::before{
+  content:'🔍';position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  font-size:13px;pointer-events:none;
+}
+.search-input{
+  width:100%;padding:10px 16px 10px 38px;
+  border:1px solid var(--border);border-radius:10px;
+  background:var(--card);color:var(--text);font-family:'DM Sans',sans-serif;
+  font-size:13px;outline:none;transition:border-color .2s,box-shadow .2s;
+}
+.search-input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(196,154,60,.12);}
+.search-input::placeholder{color:var(--muted);}
+.search-tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.search-tag{
+  padding:5px 12px;border-radius:16px;font-size:11px;font-weight:500;cursor:pointer;
+  border:1px solid var(--border);color:var(--muted);background:var(--cream);
+  font-family:'DM Sans',sans-serif;transition:all .15s;
+}
+.search-tag:hover,.search-tag.active{border-color:var(--gold);background:var(--gold-pale);color:var(--espresso2);}
+.search-count{font-size:11px;color:var(--muted);margin-left:auto;white-space:nowrap;}
+.no-results{
+  padding:32px;text-align:center;color:var(--muted);font-size:13px;
+  grid-column:1/-1;
+}
+/* highlight matched text */
+.hl{background:var(--gold-pale);color:var(--espresso2);border-radius:2px;padding:0 2px;}
+
+/* ══════════════════════════════════════════
+   UPGRADE 2 — BEST FOR ME recommender
+══════════════════════════════════════════ */
+.rec-form{
+  grid-column:1/-1;
+  background:linear-gradient(135deg,var(--espresso) 0%,var(--espresso2) 100%);
+  border-radius:14px;padding:28px 32px;box-shadow:var(--shadow-md);
+}
+.rec-form h2{
+  font-family:'Playfair Display',serif;font-size:22px;font-weight:700;
+  color:var(--cream);margin-bottom:6px;
+}
+.rec-form p{font-size:12px;color:rgba(255,255,255,.55);margin-bottom:24px;}
+.rec-questions{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;}
+.rec-question label{
+  display:block;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;
+  color:rgba(255,255,255,.5);margin-bottom:8px;
+}
+.rec-options{display:flex;flex-wrap:wrap;gap:6px;}
+.rec-opt{
+  padding:6px 14px;border-radius:16px;font-size:11px;font-weight:500;cursor:pointer;
+  border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.65);
+  background:rgba(255,255,255,.06);font-family:'DM Sans',sans-serif;transition:all .15s;
+}
+.rec-opt:hover{border-color:var(--gold-light);color:var(--gold-light);}
+.rec-opt.selected{border-color:var(--gold);background:rgba(196,154,60,.2);color:var(--gold-light);}
+.rec-cta{
+  margin-top:24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+}
+.rec-btn{
+  padding:12px 28px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;
+  border:none;font-family:'DM Sans',sans-serif;transition:all .2s;
+  background:var(--gold);color:var(--espresso);box-shadow:0 4px 14px rgba(196,154,60,.35);
+}
+.rec-btn:hover{background:var(--gold-light);transform:translateY(-1px);}
+.rec-btn-reset{
+  background:transparent;color:rgba(255,255,255,.45);border:none;font-size:12px;
+  cursor:pointer;font-family:'DM Sans',sans-serif;padding:4px 0;
+}
+.rec-btn-reset:hover{color:var(--cream);}
+
+.rec-results{grid-column:1/-1;}
+.rec-results-header{
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;
+}
+.rec-results-title{font-family:'Playfair Display',serif;font-size:16px;font-weight:600;color:var(--espresso);}
+.rec-results-sub{font-size:11px;color:var(--muted);}
+.rec-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+.rec-card{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:16px 18px;box-shadow:var(--shadow);transition:all .2s;position:relative;overflow:hidden;
+}
+.rec-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.rec-card.top-pick::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--gold);border-radius:14px 14px 0 0;
+}
+.rec-rank{
+  position:absolute;top:14px;right:14px;
+  width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;font-family:'DM Mono',monospace;
+}
+.rec-rank-1{background:var(--gold);color:var(--espresso);}
+.rec-rank-2{background:var(--cream3);color:var(--text2);}
+.rec-rank-3{background:var(--cream3);color:var(--text2);}
+.rec-rank-n{background:var(--cream2);color:var(--muted);}
+.rec-card-name{font-size:14px;font-weight:700;color:var(--text);margin-bottom:5px;padding-right:36px;}
+.rec-card-meta{font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.rec-score-bar{height:5px;background:var(--cream3);border-radius:3px;margin-bottom:6px;}
+.rec-score-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--sage),var(--gold));transition:width .8s ease;}
+.rec-score-label{font-size:10px;color:var(--muted);display:flex;justify-content:space-between;}
+.rec-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;}
+.rec-tag-match{
+  padding:2px 8px;border-radius:8px;font-size:10px;font-weight:600;
+  background:rgba(125,155,118,.15);color:var(--sage-dark);
+}
+.rec-tag-miss{
+  padding:2px 8px;border-radius:8px;font-size:10px;font-weight:500;
+  background:var(--cream2);color:var(--muted);
+}
+.rec-sig-item{
+  margin-top:10px;padding:8px 10px;background:var(--gold-pale);border-radius:8px;
+  font-size:11px;color:var(--espresso2);
+}
+.rec-sig-item strong{font-weight:600;}
+
+/* ══════════════════════════════════════════
+   UPGRADE 3 — LEAFLET MAP (GPS page)
+══════════════════════════════════════════ */
+.gps-hero{
+  grid-column:1/-1;
+  background:linear-gradient(135deg,var(--espresso) 0%,var(--espresso2) 100%);
+  border-radius:14px;padding:24px 28px;
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:var(--shadow-md);color:var(--cream);
+}
+.gps-hero-left h2{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--cream);margin-bottom:6px;}
+.gps-hero-left p{font-size:13px;color:rgba(255,255,255,.6);max-width:400px;}
+.gps-btn{
+  padding:11px 22px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;
+  transition:all .2s;border:none;font-family:'DM Sans',sans-serif;
+}
+.gps-btn-primary{background:var(--gold);color:var(--espresso);box-shadow:0 4px 14px rgba(196,154,60,.35);}
+.gps-btn-primary:hover{background:var(--gold-light);transform:translateY(-1px);}
+.gps-btn-secondary{background:rgba(255,255,255,.1);color:var(--cream);border:1px solid rgba(255,255,255,.2);margin-right:8px;}
+.gps-btn-secondary:hover{background:rgba(255,255,255,.2);}
+
+.gps-status{
+  grid-column:1/-1;
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:14px 20px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);
+}
+.gps-dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex-shrink:0;}
+.gps-dot.active{background:var(--sage);animation:pulse 2s infinite;}
+.gps-dot.error{background:var(--family);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.gps-status-text{font-size:12px;color:var(--text2);flex:1;}
+.gps-coords{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);}
+
+/* Leaflet map container */
+.leaflet-map-card{
+  grid-column:span 8;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:14px;overflow:hidden;box-shadow:var(--shadow);
+}
+.map-card-header{
+  padding:14px 18px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.map-card-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);}
+.map-filter-row{display:flex;gap:6px;flex-wrap:wrap;}
+.map-chip{
+  padding:4px 12px;border-radius:14px;font-size:10px;font-weight:600;cursor:pointer;
+  transition:all .15s;border:1px solid var(--border);color:var(--muted);
+  background:var(--cream);font-family:'DM Sans',sans-serif;
+}
+.map-chip:hover{border-color:var(--gold);color:var(--gold);}
+.map-chip.active{border-color:var(--gold);background:var(--gold-pale);color:var(--espresso2);}
+.map-chip.study.active{border-color:var(--sage);background:rgba(125,155,118,.12);color:var(--sage-dark);}
+.map-chip.family.active{border-color:var(--family);background:rgba(192,114,74,.1);color:var(--family);}
+#leafletMap{height:460px;width:100%;}
+
+/* Leaflet popup overrides */
+.leaflet-popup-content-wrapper{
+  border-radius:12px!important;box-shadow:0 8px 24px rgba(59,35,20,.18)!important;
+  border:1px solid var(--border)!important;font-family:'DM Sans',sans-serif!important;
+}
+.leaflet-popup-content{margin:14px 16px!important;min-width:200px;}
+.lpop-name{font-size:14px;font-weight:700;color:var(--text);margin-bottom:8px;}
+.lpop-row{font-size:12px;color:var(--muted);margin-bottom:4px;display:flex;gap:6px;}
+.lpop-row strong{color:var(--text2);}
+.lpop-btn{
+  display:inline-block;margin-top:10px;padding:6px 14px;
+  background:var(--espresso);color:var(--cream);border-radius:8px;
+  font-size:11px;font-weight:600;text-decoration:none;cursor:pointer;
+  transition:background .15s;font-family:'DM Sans',sans-serif;
+}
+.lpop-btn:hover{background:var(--gold);color:var(--espresso);}
+
+/* Nearest panel */
+.nearest-panel{
+  grid-column:span 4;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:14px;box-shadow:var(--shadow);overflow:hidden;
+}
+.nearest-header{
+  padding:14px 18px;border-bottom:1px solid var(--border);
+  background:linear-gradient(135deg,var(--espresso) 0%,var(--espresso2) 100%);
+}
+.nearest-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.6);}
+.nearest-count{font-size:22px;font-weight:700;color:var(--gold-light);font-family:'DM Mono',monospace;margin-top:2px;}
+.nearest-list{overflow-y:auto;max-height:420px;}
+.nearest-list::-webkit-scrollbar{width:3px;}
+.nearest-list::-webkit-scrollbar-thumb{background:var(--border);}
+.nearest-item{padding:14px 18px;border-bottom:1px solid var(--cream3);cursor:pointer;transition:background .15s;position:relative;}
+.nearest-item:hover{background:var(--gold-pale);}
+.nearest-item:last-child{border-bottom:none;}
+.nearest-rank{position:absolute;top:14px;right:16px;font-size:10px;font-weight:700;color:var(--muted);font-family:'DM Mono',monospace;}
+.nearest-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;}
+.nearest-meta{font-size:11px;color:var(--muted);display:flex;gap:10px;align-items:center;}
+.nearest-dist{font-family:'DM Mono',monospace;font-size:11px;color:var(--sage-dark);font-weight:600;}
+.directions-btn{
+  display:inline-block;margin-top:7px;padding:4px 12px;
+  background:var(--espresso);color:var(--cream);border-radius:8px;
+  font-size:10px;font-weight:600;text-decoration:none;transition:background .15s;
+  cursor:pointer;border:none;font-family:'DM Sans',sans-serif;
+}
+.directions-btn:hover{background:var(--gold);color:var(--espresso);}
+
+/* map filter row in GPS page */
+.gps-filter-row{
+  grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+
+/* ── KPI counter animation ── */
+@keyframes countUp{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.kpi-value.animating{animation:countUp .4s ease forwards;}
+
+@media(max-width:960px){
+  .kpi-row{grid-template-columns:repeat(2,1fr);}
+  .col-4,.col-5,.col-6,.col-7,.col-8{grid-column:1/-1;}
+  .leaflet-map-card,.nearest-panel{grid-column:1/-1;}
+  .gps-hero{flex-direction:column;gap:16px;}
+  .rec-questions{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════ HEADER ══════ -->
+<div class="header">
+  <div class="header-brand">
+    <div class="brand-icon">☕</div>
+    <div>
+      <div class="brand-name">UB Café Intelligence</div>
+      <div class="brand-sub">Ulaanbaatar Coffee Shop Analysis</div>
+    </div>
+  </div>
+  <div class="header-nav">
+    <button class="nav-btn active" onclick="showPage('overview',this)" data-i18n="nav_overview">📊 Overview</button>
+    <button class="nav-btn" onclick="showPage('reviews',this)" data-i18n="nav_reviews">💬 Reviews</button>
+    <button class="nav-btn" onclick="showPage('menu',this)" data-i18n="nav_menu">☕ Menu</button>
+    <button class="nav-btn" onclick="showPage('ml',this)" data-i18n="nav_ml">🤖 ML Model</button>
+    <button class="nav-btn" onclick="showPage('shops',this)" data-i18n="nav_shops">🏪 Shops</button>
+    <button class="nav-btn" onclick="showPage('gps',this)" data-i18n="nav_gps">📍 Find a Café</button>
+    <button class="nav-btn" onclick="showPage('recommend',this)" data-i18n="nav_recommend">✨ Best for Me</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <div class="lang-switcher">
+      <button class="lang-btn active" onclick="setLang('mn',this)">МН</button>
+      <button class="lang-btn" onclick="setLang('en',this)">EN</button>
+      <button class="lang-btn" onclick="setLang('ru',this)">РУ</button>
+      <button class="lang-btn" onclick="setLang('zh',this)">中文</button>
+    </div>
+    <div class="header-badges">
+    <span class="hbadge hbadge-gold" data-i18n="badge_shops">20 Shops</span>
+    <span class="hbadge hbadge-sage" data-i18n="badge_reviews">239 Reviews</span>
+  </div>
+  </div>
+</div>
+
+<!-- ══════ FILTER BAR ══════ -->
+<div class="filterbar">
+  <span class="filter-label" data-i18n="filter_cluster">Cluster</span>
+  <div class="filter-group" id="cluster-filters">
+    <button class="chip active" onclick="toggleCluster('all',this)" data-i18n="all">All</button>
+    <button class="chip study" onclick="toggleCluster('Study Cafes',this)" data-i18n="cluster_study">Study Cafes</button>
+    <button class="chip" onclick="toggleCluster('Business Cafes',this)" data-i18n="cluster_business">Business Cafes</button>
+    <button class="chip family" onclick="toggleCluster('Family Cafes',this)" data-i18n="cluster_family">Family Cafes</button>
+  </div>
+  <span class="filter-label" style="margin-left:8px" data-i18n="filter_price">Price</span>
+  <div class="filter-group" id="price-filters">
+    <button class="chip active" onclick="togglePrice('all',this)" data-i18n="all">All</button>
+    <button class="chip" onclick="togglePrice('Budget',this)" data-i18n="price_budget">Budget</button>
+    <button class="chip" onclick="togglePrice('Mid-range',this)" data-i18n="price_mid">Mid-range</button>
+    <button class="chip" onclick="togglePrice('Premium',this)" data-i18n="price_premium">Premium</button>
+  </div>
+</div>
+
+<!-- ══════════════════════ PAGE: OVERVIEW ══════════════════════ -->
+<div id="page-overview" class="page active">
+<div class="grid">
+  <div class="page-heading"><h1 data-i18n="overview_title">City Overview</h1><span data-i18n="overview_sub">Ulaanbaatar café landscape at a glance</span></div>
+  <div class="kpi-row">
+    <div class="kpi-card" style="--kpi-color:var(--gold);--kpi-line:var(--gold)">
+      <div class="kpi-label" data-i18n="kpi_rating">Avg Rating</div>
+      <div class="kpi-value" id="kpi-rating">4.31</div>
+      <div class="kpi-sub" data-i18n="kpi_rating_sub">across all shops</div><div class="kpi-icon">⭐</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:var(--espresso);--kpi-line:var(--espresso2)">
+      <div class="kpi-label" data-i18n="kpi_shops">Total Shops</div>
+      <div class="kpi-value" id="kpi-shops">20</div>
+      <div class="kpi-sub" data-i18n="kpi_shops_sub">5 districts</div><div class="kpi-icon">🏪</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:var(--sage-dark);--kpi-line:var(--sage)">
+      <div class="kpi-label" data-i18n="kpi_wifi">WiFi Coverage</div>
+      <div class="kpi-value" id="kpi-wifi">75%</div>
+      <div class="kpi-sub" data-i18n="kpi_wifi_sub">15 of 20 shops</div><div class="kpi-icon">📶</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:var(--family);--kpi-line:var(--family)">
+      <div class="kpi-label" data-i18n="kpi_quiet">Avg Quietness</div>
+      <div class="kpi-value" id="kpi-quiet">7.0</div>
+      <div class="kpi-sub" data-i18n="kpi_quiet_sub">out of 10</div><div class="kpi-icon">🔇</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#8b5e8c;--kpi-line:#8b5e8c">
+      <div class="kpi-label" data-i18n="kpi_rf">RF Recommended</div>
+      <div class="kpi-value" id="kpi-rf">85%</div>
+      <div class="kpi-sub" data-i18n="kpi_rf_sub">17 of 20 shops</div><div class="kpi-icon">🤖</div>
+    </div>
+  </div>
+  <div class="card col-6" style="--accent-line:var(--gold)">
+    <div class="card-title" data-i18n="chart_district_rating">📍 Avg Rating by District</div>
+    <div class="chart-wrap"><canvas id="districtChart"></canvas></div>
+  </div>
+  <div class="card col-6" style="--accent-line:var(--sage)">
+    <div class="card-title" data-i18n="chart_cluster_dist">🗂️ Cluster Distribution</div>
+    <div class="donut-wrap" style="margin-top:12px">
+      <div class="donut-chart-wrap"><canvas id="clusterDonut"></canvas></div>
+      <div class="donut-legend" id="clusterLegend"></div>
+    </div>
+  </div>
+  <div class="card col-8" style="--accent-line:var(--sage)">
+    <div class="card-title" data-i18n="chart_top_shops">🏆 Top Shops — Avg Review Score</div>
+    <div class="chart-wrap tall"><canvas id="topShopsChart"></canvas></div>
+  </div>
+  <div class="card col-4" style="--accent-line:var(--family)">
+    <div class="card-title" data-i18n="chart_price_breakdown">💲 Price Level Breakdown</div>
+    <div style="margin-top:8px">
+      <div style="width:130px;height:130px;margin:0 auto"><canvas id="priceDonut"></canvas></div>
+      <div class="donut-legend" id="priceLegend" style="margin-top:14px"></div>
+    </div>
+  </div>
+  <div class="card col-12" style="--accent-line:var(--espresso2)">
+    <div class="card-title" data-i18n="chart_quiet_rating">🔇 Quietness Score vs Rating</div>
+    <div class="chart-wrap"><canvas id="scatterChart"></canvas></div>
+    <div class="scatter-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--study)"></div>Study Cafes</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--business)"></div>Business Cafes</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--family)"></div>Family Cafes</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════ PAGE: REVIEWS ══════════════════════ -->
+<div id="page-reviews" class="page">
+<div class="grid">
+  <div class="page-heading"><h1 data-i18n="reviews_title">Reviews & Sentiment</h1><span data-i18n="reviews_sub">239 customer reviews analyzed</span></div>
+  <div class="card col-6" style="--accent-line:var(--gold)">
+    <div class="card-title" data-i18n="chart_visit_purpose">🎯 Reviews by Visit Purpose</div>
+    <div class="chart-wrap"><canvas id="purposeChart"></canvas></div>
+  </div>
+  <div class="card col-6" style="--accent-line:var(--sage)">
+    <div class="card-title" data-i18n="chart_customer_type">👥 Customer Type Distribution</div>
+    <div class="donut-wrap" style="margin-top:12px">
+      <div class="donut-chart-wrap"><canvas id="customerDonut"></canvas></div>
+      <div class="donut-legend" id="customerLegend"></div>
+    </div>
+  </div>
+  <div class="card col-6" style="--accent-line:var(--sage-dark)">
+    <div class="card-title" data-i18n="chart_age_score">🎂 Avg Review Score by Age Group</div>
+    <div class="chart-wrap"><canvas id="ageChart"></canvas></div>
+  </div>
+  <div class="card col-6" style="--accent-line:var(--family)">
+    <div class="card-title" data-i18n="chart_nationality">🌍 Avg Score by Nationality</div>
+    <div class="chart-wrap"><canvas id="nationalityChart"></canvas></div>
+  </div>
+  <div class="card col-4" style="--accent-line:var(--espresso2)">
+    <div class="card-title" data-i18n="chart_gender">⚥ Gender Distribution</div>
+    <div style="margin-top:12px;display:flex;flex-direction:column;align-items:center">
+      <div style="width:130px;height:130px"><canvas id="genderDonut"></canvas></div>
+      <div class="donut-legend" id="genderLegend" style="margin-top:14px"></div>
+    </div>
+  </div>
+  <div class="card col-8" style="--accent-line:var(--gold)">
+    <div class="card-title" data-i18n="chart_score_dist">📈 Review Score Distribution</div>
+    <div class="chart-wrap"><canvas id="scoreHistogram"></canvas></div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════ PAGE: MENU ══════════════════════ -->
+<div id="page-menu" class="page">
+<div class="grid">
+  <div class="page-heading"><h1 data-i18n="menu_title">Menu Analysis</h1><span data-i18n="menu_sub">80 items across 20 cafés</span></div>
+  <div class="card col-5" style="--accent-line:var(--gold)">
+    <div class="card-title" data-i18n="chart_menu_cat">🍽️ Menu Categories</div>
+    <div class="donut-wrap" style="margin-top:12px">
+      <div class="donut-chart-wrap"><canvas id="menuCatDonut"></canvas></div>
+      <div class="donut-legend" id="menuCatLegend"></div>
+    </div>
+  </div>
+  <div class="card col-7" style="--accent-line:var(--sage)">
+    <div class="card-title" data-i18n="chart_menu_price">💰 Avg Price by Category (MNT)</div>
+    <div class="chart-wrap"><canvas id="menuPriceChart"></canvas></div>
+  </div>
+  <div class="card col-12" style="--accent-line:var(--sage-dark)">
+    <div class="card-title" data-i18n="chart_signature">⭐ Signature Items per Shop</div>
+    <div class="chart-wrap"><canvas id="signatureChart"></canvas></div>
+  </div>
+  <div class="card col-6" style="--accent-line:var(--family)">
+    <div class="card-title" data-i18n="chart_top_price">💎 Most Expensive Items</div>
+    <div class="bar-list" id="topPriceItems" style="margin-top:4px"></div>
+  </div>
+  <div class="card col-6" style="--accent-line:var(--espresso2)">
+    <div class="card-title" data-i18n="chart_cluster_price">🗂️ Avg Menu Price by Cluster</div>
+    <div class="chart-wrap short"><canvas id="clusterPriceChart"></canvas></div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════ PAGE: ML MODEL ══════════════════════ -->
+<div id="page-ml" class="page">
+<div class="grid">
+  <div class="page-heading"><h1 data-i18n="ml_title">ML Predictions</h1><span data-i18n="ml_sub">Random Forest + Logistic Regression models</span></div>
+  <div class="card col-8" style="--accent-line:var(--gold)">
+    <div class="card-title" data-i18n="chart_rf_prob">🤖 Random Forest — Recommendation Probability per Shop</div>
+    <div class="chart-wrap tall"><canvas id="rfProbChart"></canvas></div>
+  </div>
+  <div class="card col-4" style="--accent-line:var(--sage)">
+    <div class="card-title" data-i18n="ml_pred_summary">📋 Prediction Summary</div>
+    <div style="margin-top:8px">
+      <div class="stat-box">
+        <div class="stat-box-label" data-i18n="ml_rf_recommended">RF Recommended</div>
+        <div class="stat-box-val" style="color:var(--sage-dark)">17 <span style="font-size:14px;color:var(--muted)">/20</span></div>
+        <div class="stat-box-sub" data-i18n="ml_rf_rate">85% recommended rate</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-box-label" data-i18n="ml_lr_score">Avg LR Predicted Score</div>
+        <div class="stat-box-val" style="color:var(--gold)">4.21</div>
+        <div class="stat-box-sub" data-i18n="ml_lr_sub">linear regression score</div>
+      </div>
+    </div>
+    <div style="margin-top:4px">
+      <div class="card-title" style="margin-bottom:10px" data-i18n="ml_accuracy">🎯 Model Accuracy</div>
+      <div class="model-comparison">
+        <div class="model-row">
+          <div class="model-name">Rand. Forest</div>
+          <div class="model-bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:90%;background:var(--sage)"></div></div></div>
+          <div class="model-acc">90%</div>
+        </div>
+        <div class="model-row">
+          <div class="model-name">Log. Reg.</div>
+          <div class="model-bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:85%;background:var(--gold)"></div></div></div>
+          <div class="model-acc">85%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card col-12" style="--accent-line:var(--sage)">
+    <div class="card-title" data-i18n="chart_rf_vs_lr">📊 RF Probability vs LR Predicted Score</div>
+    <div class="chart-wrap"><canvas id="rfVsLrChart"></canvas></div>
+  </div>
+  <div class="card col-12" style="--accent-line:var(--espresso2)">
+    <div class="card-title" data-i18n="ml_all_predictions">🗃️ All Predictions — Shop Detail</div>
+    <div class="table-scroll"><table class="data-table" id="predTable"></table></div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════ PAGE: SHOPS (with live search) ══════════════════════ -->
+<div id="page-shops" class="page">
+<div class="grid">
+  <div class="page-heading"><h1 data-i18n="shops_title">All Shops</h1><span data-i18n="shops_sub">20 cafés across Ulaanbaatar</span></div>
+
+  <!-- ── UPGRADE 1: LIVE SEARCH BAR ── -->
+  <div class="search-bar-wrap">
+    <div class="search-input-wrap">
+      <input class="search-input" id="shopSearch" type="text" data-i18n-placeholder="search_placeholder" placeholder="Search by name, district, feature…" oninput="liveSearch()">
+    </div>
+    <div class="search-tags">
+      <span class="filter-label" data-i18n="quick_filter">Quick filter:</span>
+      <button class="search-tag" onclick="quickFilter('wifi',this)" data-i18n="tag_wifi">📶 WiFi</button>
+      <button class="search-tag" onclick="quickFilter('study',this)" data-i18n="tag_study">📚 Study</button>
+      <button class="search-tag" onclick="quickFilter('meeting',this)" data-i18n="tag_meeting">💼 Meeting</button>
+      <button class="search-tag" onclick="quickFilter('family',this)" data-i18n="tag_family">👨‍👩‍👧 Family</button>
+      <button class="search-tag" onclick="quickFilter('quiet',this)" data-i18n="tag_quiet">🔇 Very Quiet</button>
+    </div>
+    <span class="search-count" id="searchCount" data-i18n-dynamic="showing_count">Showing 20 of 20</span>
+  </div>
+
+  <div class="card col-8" style="--accent-line:var(--gold)">
+    <div class="card-title" data-i18n="chart_features">🔧 Feature Availability per Shop</div>
+    <div class="chart-wrap tall"><canvas id="featureChart"></canvas></div>
+  </div>
+  <div class="card col-4" style="--accent-line:var(--sage)">
+    <div class="card-title" data-i18n="chart_by_district">🏙️ Shops by District</div>
+    <div style="display:flex;flex-direction:column;align-items:center;margin-top:12px">
+      <div style="width:130px;height:130px"><canvas id="districtDonut"></canvas></div>
+      <div class="donut-legend" id="districtLegend" style="margin-top:14px"></div>
+    </div>
+  </div>
+  <div class="card col-12" style="--accent-line:var(--espresso2)">
+    <div class="card-title" data-i18n="shops_directory">📋 All Shops Directory</div>
+    <div class="table-scroll">
+      <table class="data-table" id="shopsTable"></table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════ PAGE: GPS / FIND A CAFÉ (Leaflet) ══════════════════════ -->
+<div id="page-gps" class="page">
+<div class="grid">
+  <div class="gps-hero">
+    <div class="gps-hero-left">
+      <h2 data-i18n="gps_title">☕ Find Your Nearest Café</h2>
+      <p data-i18n="gps_desc">Enable location access to see all 20 UB cafés on a real interactive map, ranked by walking distance from you.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="gps-btn gps-btn-secondary" onclick="clearLocation()" data-i18n="gps_reset">🔄 Reset</button>
+      <button class="gps-btn gps-btn-primary" onclick="requestLocation()" data-i18n="gps_locate">📍 Use My Location</button>
+    </div>
+  </div>
+
+  <div class="gps-status">
+    <div class="gps-dot" id="gpsDot"></div>
+    <div class="gps-status-text" id="gpsStatusText" data-i18n="gps_status_idle">Press "Use My Location" to find cafés near you.</div>
+    <div class="gps-coords" id="gpsCoords"></div>
+  </div>
+
+  <div class="gps-filter-row">
+    <span class="filter-label" data-i18n="map_filter">Filter map:</span>
+    <button class="map-chip active" onclick="setMapFilter('all',this)" data-i18n="all_clusters">All Clusters</button>
+    <button class="map-chip study" onclick="setMapFilter('Study Cafes',this)" data-i18n="cluster_study_short">Study</button>
+    <button class="map-chip" onclick="setMapFilter('Business Cafes',this)" data-i18n="cluster_business_short">Business</button>
+    <button class="map-chip family" onclick="setMapFilter('Family Cafes',this)" data-i18n="cluster_family_short">Family</button>
+    <span style="margin-left:8px" class="filter-label" data-i18n="filter_price">Price:</span>
+    <button class="map-chip active" onclick="setMapPrice('all',this)" data-i18n="all">All</button>
+    <button class="map-chip" onclick="setMapPrice('Budget',this)" data-i18n="price_budget">Budget</button>
+    <button class="map-chip" onclick="setMapPrice('Mid-range',this)" data-i18n="price_mid">Mid-range</button>
+    <button class="map-chip" onclick="setMapPrice('Premium',this)" data-i18n="price_premium">Premium</button>
+    <span class="search-count" id="mapCount" style="margin-left:auto" data-i18n-dynamic="showing_cafes">Showing 20 cafés</span>
+  </div>
+
+  <!-- UPGRADE 3: LEAFLET MAP -->
+  <div class="leaflet-map-card">
+    <div class="map-card-header">
+      <span class="map-card-title" data-i18n="map_title">📍 Ulaanbaatar — Live Street Map</span>
+      <span style="font-size:11px;color:var(--muted)" data-i18n="map_hint">Click any marker to see details · Scroll to zoom</span>
+    </div>
+    <div id="leafletMap"></div>
+  </div>
+
+  <div class="nearest-panel">
+    <div class="nearest-header">
+      <div class="nearest-title" data-i18n="nearest_title">Nearest Cafés</div>
+      <div class="nearest-count" id="nearestCount">— cafés</div>
+    </div>
+    <div class="nearest-list" id="nearestList">
+      <div style="padding:24px;text-align:center;color:var(--muted);font-size:12px" data-i18n="nearest_prompt">
+        📍 Enable location to see cafés ranked by distance
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════ PAGE: BEST FOR ME (Recommender) ══════════════════════ -->
+<div id="page-recommend" class="page">
+<div class="grid">
+  <div class="page-heading"><h1 data-i18n="rec_title">Best for Me</h1><span data-i18n="rec_sub">Tell us what you need — we'll rank the perfect café</span></div>
+
+  <!-- UPGRADE 2: RECOMMENDER FORM -->
+  <div class="rec-form">
+    <h2 data-i18n="rec_form_title">✨ Find Your Perfect Café</h2>
+    <p data-i18n="rec_form_desc">Answer a few quick questions and we'll score all 20 UB cafés just for you.</p>
+    <div class="rec-questions">
+      <div class="rec-question">
+        <label data-i18n="q_purpose">What's the visit for?</label>
+        <div class="rec-options" id="q-purpose">
+          <button class="rec-opt" data-val="study" onclick="toggleOpt(this,'purpose')" data-i18n="opt_studying">📚 Studying</button>
+          <button class="rec-opt" data-val="meeting" onclick="toggleOpt(this,'purpose')" data-i18n="opt_meeting">💼 Meeting</button>
+          <button class="rec-opt" data-val="family" onclick="toggleOpt(this,'purpose')" data-i18n="opt_family_out">👨‍👩‍👧 Family outing</button>
+          <button class="rec-opt" data-val="casual" onclick="toggleOpt(this,'purpose')" data-i18n="opt_casual">☕ Casual hangout</button>
+        </div>
+      </div>
+      <div class="rec-question">
+        <label data-i18n="q_wifi">How important is WiFi?</label>
+        <div class="rec-options" id="q-wifi">
+          <button class="rec-opt selected" data-val="yes" onclick="toggleOpt(this,'wifi')" data-i18n="opt_wifi_yes">📶 Must have it</button>
+          <button class="rec-opt" data-val="no" onclick="toggleOpt(this,'wifi')" data-i18n="opt_wifi_no">🚫 Don't care</button>
+        </div>
+      </div>
+      <div class="rec-question">
+        <label data-i18n="q_price">Preferred price range?</label>
+        <div class="rec-options" id="q-price">
+          <button class="rec-opt" data-val="Budget" onclick="toggleOpt(this,'price')" data-i18n="opt_budget">💚 Budget</button>
+          <button class="rec-opt selected" data-val="Mid-range" onclick="toggleOpt(this,'price')" data-i18n="opt_mid">💛 Mid-range</button>
+          <button class="rec-opt" data-val="Premium" onclick="toggleOpt(this,'price')" data-i18n="opt_premium">💎 Premium</button>
+          <button class="rec-opt" data-val="any" onclick="toggleOpt(this,'price')" data-i18n="opt_any_price">🤷 Any</button>
+        </div>
+      </div>
+      <div class="rec-question">
+        <label data-i18n="q_quiet">How quiet should it be?</label>
+        <div class="rec-options" id="q-quiet">
+          <button class="rec-opt" data-val="any" onclick="toggleOpt(this,'quiet')" data-i18n="opt_any_noise">🎵 Don't mind noise</button>
+          <button class="rec-opt" data-val="medium" onclick="toggleOpt(this,'quiet')" data-i18n="opt_mod_quiet">🔉 Moderate quiet</button>
+          <button class="rec-opt selected" data-val="high" onclick="toggleOpt(this,'quiet')" data-i18n="opt_very_quiet">🔇 Very quiet (8+)</button>
+        </div>
+      </div>
+      <div class="rec-question">
+        <label data-i18n="q_rating">Rating priority?</label>
+        <div class="rec-options" id="q-rating">
+          <button class="rec-opt" data-val="any" onclick="toggleOpt(this,'rating')" data-i18n="opt_any_rating">⭐ Any rating</button>
+          <button class="rec-opt selected" data-val="high" onclick="toggleOpt(this,'rating')" data-i18n="opt_high_rating">⭐⭐ 4.3+ only</button>
+          <button class="rec-opt" data-val="top" onclick="toggleOpt(this,'rating')" data-i18n="opt_top_rating">🏆 Top tier (4.6+)</button>
+        </div>
+      </div>
+      <div class="rec-question">
+        <label data-i18n="q_district">District preference?</label>
+        <div class="rec-options" id="q-district">
+          <button class="rec-opt selected" data-val="any" onclick="toggleOpt(this,'district')" data-i18n="opt_anywhere">📍 Anywhere</button>
+          <button class="rec-opt" data-val="Sukhbaatar" onclick="toggleOpt(this,'district')">Sukhbaatar</button>
+          <button class="rec-opt" data-val="Bayangol" onclick="toggleOpt(this,'district')">Bayangol</button>
+          <button class="rec-opt" data-val="Chingeltei" onclick="toggleOpt(this,'district')">Chingeltei</button>
+          <button class="rec-opt" data-val="Khan-Uul" onclick="toggleOpt(this,'district')">Khan-Uul</button>
+          <button class="rec-opt" data-val="Bayanzurkh" onclick="toggleOpt(this,'district')">Bayanzurkh</button>
+        </div>
+      </div>
+    </div>
+    <div class="rec-cta">
+      <button class="rec-btn" onclick="runRecommender()" data-i18n="rec_find_btn">✨ Find My Café</button>
+      <button class="rec-btn-reset" onclick="resetRecommender()" data-i18n="rec_reset">Reset preferences</button>
+    </div>
+  </div>
+
+  <div class="rec-results" id="recResults" style="display:none">
+    <div class="rec-results-header">
+      <div>
+        <div class="rec-results-title" id="recResultsTitle" data-i18n="rec_results_title">Your Top Matches</div>
+        <div class="rec-results-sub" id="recResultsSub"></div>
+      </div>
+    </div>
+    <div class="rec-cards" id="recCards"></div>
+  </div>
+</div>
+</div>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+const shops=[
+  {id:1,name:"Tom N Toms Coffee",district:"Sukhbaatar",price:"Mid-range",rating:4.3,wifi:1,quietness:7,meeting:1,study:1,family:0,cluster:"Study Cafes",avg_review:4.27},
+  {id:2,name:"Café Bene",district:"Khan-Uul",price:"Mid-range",rating:4.5,wifi:1,quietness:8,meeting:1,study:1,family:1,cluster:"Study Cafes",avg_review:4.13},
+  {id:3,name:"The Coffee Bean & Tea Leaf",district:"Sukhbaatar",price:"Mid-range",rating:4.2,wifi:1,quietness:6,meeting:1,study:1,family:0,cluster:"Study Cafes",avg_review:3.96},
+  {id:4,name:"Starbucks UB",district:"Chingeltei",price:"Premium",rating:4.0,wifi:1,quietness:5,meeting:1,study:0,family:0,cluster:"Business Cafes",avg_review:3.91},
+  {id:5,name:"Nomadic Coffee",district:"Sukhbaatar",price:"Mid-range",rating:4.6,wifi:1,quietness:9,meeting:0,study:1,family:0,cluster:"Study Cafes",avg_review:4.30},
+  {id:6,name:"Double Shot Espresso",district:"Bayanzurkh",price:"Mid-range",rating:4.4,wifi:1,quietness:8,meeting:1,study:1,family:0,cluster:"Study Cafes",avg_review:4.23},
+  {id:7,name:"Veranda Café",district:"Sukhbaatar",price:"Premium",rating:4.1,wifi:0,quietness:4,meeting:1,study:0,family:1,cluster:"Family Cafes",avg_review:4.26},
+  {id:8,name:"Mongol Café",district:"Chingeltei",price:"Budget",rating:3.9,wifi:0,quietness:6,meeting:0,study:1,family:1,cluster:"Family Cafes",avg_review:4.10},
+  {id:9,name:"Café Amsterdam",district:"Sukhbaatar",price:"Premium",rating:4.5,wifi:1,quietness:7,meeting:1,study:1,family:0,cluster:"Study Cafes",avg_review:4.13},
+  {id:10,name:"Bean There Coffee",district:"Bayangol",price:"Mid-range",rating:4.3,wifi:1,quietness:8,meeting:1,study:1,family:0,cluster:"Study Cafes",avg_review:4.31},
+  {id:11,name:"Latitude Café",district:"Sukhbaatar",price:"Mid-range",rating:4.7,wifi:1,quietness:9,meeting:0,study:1,family:0,cluster:"Study Cafes",avg_review:3.85},
+  {id:12,name:"Sky Lounge Coffee",district:"Khan-Uul",price:"Premium",rating:4.2,wifi:1,quietness:5,meeting:1,study:0,family:1,cluster:"Business Cafes",avg_review:3.81},
+  {id:13,name:"Morning Brew UB",district:"Chingeltei",price:"Budget",rating:4.0,wifi:1,quietness:7,meeting:0,study:1,family:1,cluster:"Study Cafes",avg_review:4.07},
+  {id:14,name:"Kopi Café",district:"Bayanzurkh",price:"Budget",rating:3.8,wifi:0,quietness:5,meeting:0,study:0,family:1,cluster:"Family Cafes",avg_review:4.14},
+  {id:15,name:"The Local Grind",district:"Sukhbaatar",price:"Mid-range",rating:4.6,wifi:1,quietness:9,meeting:1,study:1,family:0,cluster:"Study Cafes",avg_review:4.19},
+  {id:16,name:"Ulaanbaatar Roasters",district:"Bayangol",price:"Premium",rating:4.8,wifi:1,quietness:8,meeting:1,study:1,family:0,cluster:"Study Cafes",avg_review:4.09},
+  {id:17,name:"Cozy Corner Café",district:"Khan-Uul",price:"Mid-range",rating:4.3,wifi:1,quietness:9,meeting:0,study:1,family:1,cluster:"Study Cafes",avg_review:4.09},
+  {id:18,name:"Espresso Republic",district:"Sukhbaatar",price:"Mid-range",rating:4.5,wifi:1,quietness:7,meeting:1,study:1,family:0,cluster:"Study Cafes",avg_review:4.16},
+  {id:19,name:"Grill & Grind",district:"Chingeltei",price:"Budget",rating:3.7,wifi:0,quietness:4,meeting:0,study:0,family:1,cluster:"Family Cafes",avg_review:3.83},
+  {id:20,name:"Tulga's Coffee House",district:"Bayanzurkh",price:"Mid-range",rating:4.4,wifi:1,quietness:8,meeting:1,study:1,family:1,cluster:"Study Cafes",avg_review:4.08},
+];
+const shopCoords={
+  1:{lat:47.9184,lng:106.9177},2:{lat:47.8952,lng:106.9380},
+  3:{lat:47.9220,lng:106.9050},4:{lat:47.9280,lng:106.9350},
+  5:{lat:47.9140,lng:106.9200},6:{lat:47.9050,lng:106.9700},
+  7:{lat:47.9160,lng:106.9080},8:{lat:47.9310,lng:106.9270},
+  9:{lat:47.9200,lng:106.9120},10:{lat:47.9100,lng:106.9480},
+  11:{lat:47.9170,lng:106.9160},12:{lat:47.8980,lng:106.9420},
+  13:{lat:47.9250,lng:106.9300},14:{lat:47.9080,lng:106.9650},
+  15:{lat:47.9130,lng:106.9140},16:{lat:47.9120,lng:106.9510},
+  17:{lat:47.8940,lng:106.9360},18:{lat:47.9195,lng:106.9090},
+  19:{lat:47.9270,lng:106.9320},20:{lat:47.9060,lng:106.9720},
+};
+const predictions=[
+  {id:1,rf_pred:1,rf_prob:.96,lr_pred:4.23},{id:2,rf_pred:1,rf_prob:.96,lr_pred:4.35},
+  {id:3,rf_pred:1,rf_prob:.86,lr_pred:4.14},{id:4,rf_pred:0,rf_prob:.16,lr_pred:4.17},
+  {id:5,rf_pred:1,rf_prob:.98,lr_pred:4.49},{id:6,rf_pred:1,rf_prob:.97,lr_pred:4.41},
+  {id:7,rf_pred:0,rf_prob:.05,lr_pred:4.03},{id:8,rf_pred:1,rf_prob:.72,lr_pred:3.97},
+  {id:9,rf_pred:1,rf_prob:.67,lr_pred:4.45},{id:10,rf_pred:1,rf_prob:.97,lr_pred:4.38},
+  {id:11,rf_pred:1,rf_prob:.90,lr_pred:4.62},{id:12,rf_pred:0,rf_prob:.07,lr_pred:4.12},
+  {id:13,rf_pred:1,rf_prob:.96,lr_pred:3.95},{id:14,rf_pred:0,rf_prob:.16,lr_pred:3.79},
+  {id:15,rf_pred:1,rf_prob:.98,lr_pred:4.59},{id:16,rf_pred:1,rf_prob:.67,lr_pred:4.63},
+  {id:17,rf_pred:1,rf_prob:1.0,lr_pred:4.47},{id:18,rf_pred:1,rf_prob:.97,lr_pred:4.26},
+  {id:19,rf_pred:0,rf_prob:.13,lr_pred:3.71},{id:20,rf_pred:1,rf_prob:1.0,lr_pred:4.37},
+];
+const menus=[
+  {id:1,shop_id:1,product:"Caramel Macchiato",category:"Coffee",price:8500,sig:0},
+  {id:2,shop_id:1,product:"Tom's Original Waffle",category:"Food",price:12000,sig:1},
+  {id:3,shop_id:1,product:"Green Tea Latte",category:"Non-Coffee",price:7500,sig:0},
+  {id:4,shop_id:1,product:"Blueberry Cheesecake",category:"Dessert",price:9000,sig:0},
+  {id:5,shop_id:2,product:"Signature Gelato Latte",category:"Coffee",price:9000,sig:1},
+  {id:6,shop_id:2,product:"Belgian Waffle",category:"Food",price:11000,sig:1},
+  {id:7,shop_id:2,product:"Mango Smoothie",category:"Non-Coffee",price:8000,sig:0},
+  {id:8,shop_id:2,product:"Tiramisu",category:"Dessert",price:10000,sig:0},
+  {id:9,shop_id:3,product:"Ice Blended Mocha",category:"Coffee",price:10000,sig:1},
+  {id:10,shop_id:3,product:"Vanilla Latte",category:"Coffee",price:8500,sig:0},
+  {id:11,shop_id:3,product:"Club Sandwich",category:"Food",price:13000,sig:0},
+  {id:12,shop_id:3,product:"Chocolate Cake",category:"Dessert",price:8000,sig:0},
+  {id:13,shop_id:4,product:"Caramel Frappuccino",category:"Coffee",price:12000,sig:0},
+  {id:14,shop_id:4,product:"Matcha Frappuccino",category:"Non-Coffee",price:12000,sig:1},
+  {id:15,shop_id:4,product:"Butter Croissant",category:"Food",price:7000,sig:0},
+  {id:16,shop_id:4,product:"Cold Brew",category:"Coffee",price:11000,sig:0},
+  {id:17,shop_id:5,product:"Mongolian Honey Flat White",category:"Coffee",price:9500,sig:1},
+  {id:18,shop_id:5,product:"Oat Milk Latte",category:"Coffee",price:9000,sig:0},
+  {id:19,shop_id:5,product:"Avocado Toast",category:"Brunch",price:14000,sig:1},
+  {id:20,shop_id:5,product:"Sparkling Lemonade",category:"Non-Coffee",price:7000,sig:0},
+  {id:21,shop_id:6,product:"Double Espresso",category:"Coffee",price:6000,sig:0},
+  {id:22,shop_id:6,product:"Cold Brew Tonic",category:"Coffee",price:9500,sig:1},
+  {id:23,shop_id:6,product:"Ham & Cheese Croissant",category:"Food",price:10000,sig:0},
+  {id:24,shop_id:6,product:"Brownie",category:"Dessert",price:7000,sig:0},
+  {id:25,shop_id:7,product:"Rose Latte",category:"Coffee",price:11000,sig:1},
+  {id:26,shop_id:7,product:"Full Brunch Set",category:"Brunch",price:22000,sig:1},
+  {id:27,shop_id:7,product:"French Onion Soup",category:"Food",price:16000,sig:0},
+  {id:28,shop_id:7,product:"Crème Brûlée",category:"Dessert",price:12000,sig:0},
+  {id:29,shop_id:8,product:"Milk Tea",category:"Non-Coffee",price:4000,sig:1},
+  {id:30,shop_id:8,product:"Mongolian Buuz (Dumplings)",category:"Food",price:8000,sig:1},
+  {id:31,shop_id:9,product:"Single Origin Pour Over",category:"Coffee",price:11000,sig:1},
+  {id:32,shop_id:9,product:"Dutch Baby Pancake",category:"Brunch",price:16000,sig:1},
+  {id:33,shop_id:10,product:"Ethiopian Pour Over",category:"Coffee",price:9000,sig:1},
+  {id:34,shop_id:10,product:"Banana Bread",category:"Food",price:8000,sig:0},
+  {id:35,shop_id:11,product:"Latitude House Blend",category:"Coffee",price:9000,sig:1},
+  {id:36,shop_id:11,product:"Turmeric Latte",category:"Non-Coffee",price:8500,sig:1},
+  {id:37,shop_id:12,product:"Panorama Espresso",category:"Coffee",price:12000,sig:1},
+  {id:38,shop_id:12,product:"Sky High Brunch",category:"Brunch",price:25000,sig:1},
+  {id:39,shop_id:13,product:"Morning Drip",category:"Coffee",price:6500,sig:0},
+  {id:40,shop_id:13,product:"Overnight French Toast",category:"Food",price:11000,sig:1},
+  {id:41,shop_id:14,product:"Kopi Luwak Style",category:"Coffee",price:8000,sig:1},
+  {id:42,shop_id:14,product:"Nasi Goreng",category:"Food",price:12000,sig:1},
+  {id:43,shop_id:15,product:"Local Grind Espresso",category:"Coffee",price:7500,sig:1},
+  {id:44,shop_id:15,product:"Shakshouka",category:"Brunch",price:15000,sig:1},
+  {id:45,shop_id:16,product:"Geisha Single Origin",category:"Coffee",price:15000,sig:1},
+  {id:46,shop_id:16,product:"Cold Drip Tasting Set",category:"Coffee",price:18000,sig:1},
+  {id:47,shop_id:17,product:"Cozy Latte",category:"Coffee",price:8000,sig:1},
+  {id:48,shop_id:17,product:"Honey Toast",category:"Food",price:11000,sig:0},
+  {id:49,shop_id:18,product:"Republic Espresso",category:"Coffee",price:8000,sig:1},
+  {id:50,shop_id:18,product:"Brioche French Toast",category:"Brunch",price:14000,sig:1},
+  {id:51,shop_id:19,product:"Americano",category:"Coffee",price:5000,sig:0},
+  {id:52,shop_id:19,product:"Grilled Steak",category:"Food",price:20000,sig:1},
+  {id:53,shop_id:20,product:"Tulga's Signature Blend",category:"Coffee",price:9500,sig:1},
+  {id:54,shop_id:20,product:"Full Mongolian Breakfast",category:"Brunch",price:18000,sig:1},
+];
+const reviewsByPurpose={Study:55,Meeting:42,Casual:38,'Remote Work':32,'Family Outing':28,Date:25,'Unknown':19};
+const reviewsByCustomer={Student:72,Freelancer:58,Family:48,Couple:41,'Office Worker':20};
+const reviewsByAge={'Under 20':4.05,'20-29':4.18,'30-39':4.12,'40+':4.08};
+const reviewsByNat={Mongolian:4.10,Japanese:4.15,Chinese:4.09,Korean:4.18,American:4.07,European:4.13,Russian:4.05,Other:4.11};
+const reviewsByGender={Male:89,Female:92,Other:58};
+const scoreDistrib={3.0:5,3.3:8,3.4:6,3.5:12,3.6:14,3.7:9,3.8:13,3.9:11,4.0:18,4.1:15,4.2:17,4.3:16,4.4:19,4.5:22,4.6:14,4.7:9,4.8:11,4.9:8,5.0:7};
+
+const COLORS={'Study Cafes':'#7d9b76','Business Cafes':'#c49a3c','Family Cafes':'#c0724a','Premium':'#8b5e8c','Mid-range':'#5b7fa6','Budget':'#5a9070'};
+const PALETTE=['#7d9b76','#c49a3c','#c0724a','#8b5e8c','#5b7fa6','#5a9070','#b87333','#6b8e85'];
+const chartDefaults={
+  plugins:{legend:{display:false},tooltip:{backgroundColor:'#3b2314',borderColor:'#5c3a20',borderWidth:1,titleColor:'#faf6f0',bodyColor:'#9b8070',padding:10}},
+  scales:{x:{grid:{color:'rgba(216,204,184,.4)'},ticks:{color:'#9b8070',font:{family:'DM Sans'}}},y:{grid:{color:'rgba(216,204,184,.4)'},ticks:{color:'#9b8070',font:{family:'DM Sans'}}}},
+};
+const charts={};
+function makeChart(id,config){
+  const ctx=document.getElementById(id);if(!ctx)return;
+  if(charts[id])charts[id].destroy();charts[id]=new Chart(ctx,config);
+}
+
+// ── FILTERS ──
+let activeCluster='all',activePrice='all';
+let mapCluster='all',mapPrice='all';
+let userLat=null,userLng=null;
+let leafletMap=null,leafletMarkers={},userMarker=null;
+let activeQuickFilters=new Set();
+
+function getFilteredShops(){
+  return shops.filter(s=>(activeCluster==='all'||s.cluster===activeCluster)&&(activePrice==='all'||s.price===activePrice));
+}
+function toggleCluster(val,el){
+  activeCluster=val;
+  document.querySelectorAll('#cluster-filters .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');refreshCharts();
+}
+function togglePrice(val,el){
+  activePrice=val;
+  document.querySelectorAll('#price-filters .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');refreshCharts();
+}
+
+// ── PAGE SWITCHING ──
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+  if(id==='gps'){setTimeout(()=>{if(!leafletMap)initLeaflet();else leafletMap.invalidateSize();},100);}
+}
+
+// ── DONUT ──
+function buildDonut(canvasId,legendId,labels,data,colors){
+  makeChart(canvasId,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:0,hoverOffset:6}]},
+    options:{cutout:'65%',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'#3b2314',borderColor:'#5c3a20',borderWidth:1,titleColor:'#faf6f0',bodyColor:'#9b8070',padding:10}}}});
+  const el=document.getElementById(legendId);if(!el)return;
+  el.innerHTML=labels.map((l,i)=>`<div class="donut-legend-item"><div class="donut-legend-swatch" style="background:${colors[i]}"></div><div class="donut-legend-label">${l}</div><div class="donut-legend-val">${data[i]}</div></div>`).join('');
+}
+
+// ── ANIMATED KPI COUNTER ──
+function animateCounter(el,target,decimals=0,suffix=''){
+  const start=0,duration=700,startTime=performance.now();
+  el.classList.add('animating');
+  function step(now){
+    const p=Math.min((now-startTime)/duration,1);
+    const ease=1-Math.pow(1-p,3);
+    const val=(start+(target-start)*ease);
+    el.textContent=decimals?val.toFixed(decimals):Math.round(val)+suffix;
+    if(p<1)requestAnimationFrame(step);
+    else{el.textContent=decimals?target.toFixed(decimals):target+suffix;el.classList.remove('animating');}
+  }
+  requestAnimationFrame(step);
+}
+
+// ── OVERVIEW ──
+function buildOverview(){
+  const fs=getFilteredShops();
+  const avgRating=fs.reduce((s,x)=>s+x.rating,0)/fs.length;
+  const wifiPct=Math.round(fs.filter(s=>s.wifi).length/fs.length*100);
+  const avgQ=fs.reduce((s,x)=>s+x.quietness,0)/fs.length;
+  const rfPct=Math.round(predictions.filter(p=>{const shop=shops.find(s=>s.id===p.id);return p.rf_pred===1&&(activeCluster==='all'||shop.cluster===activeCluster)&&(activePrice==='all'||shop.price===activePrice);}).length/fs.length*100);
+  animateCounter(document.getElementById('kpi-rating'),avgRating,2);
+  animateCounter(document.getElementById('kpi-shops'),fs.length);
+  animateCounter(document.getElementById('kpi-wifi'),wifiPct,0,'%');
+  animateCounter(document.getElementById('kpi-quiet'),avgQ,1);
+  animateCounter(document.getElementById('kpi-rf'),rfPct,0,'%');
+
+  const districts=[...new Set(fs.map(s=>s.district))];
+  const distAvg=districts.map(d=>{const ds=fs.filter(s=>s.district===d);return+(ds.reduce((a,s)=>a+s.rating,0)/ds.length).toFixed(2);});
+  makeChart('districtChart',{type:'bar',data:{labels:districts,datasets:[{data:distAvg,backgroundColor:PALETTE.slice(0,districts.length),borderRadius:6,borderSkipped:false}]},options:{...chartDefaults,scales:{...chartDefaults.scales,y:{...chartDefaults.scales.y,min:3.5,max:5}}}});
+  const clCounts={};fs.forEach(s=>{clCounts[s.cluster]=(clCounts[s.cluster]||0)+1;});
+  buildDonut('clusterDonut','clusterLegend',Object.keys(clCounts),Object.values(clCounts),Object.keys(clCounts).map(k=>COLORS[k]||PALETTE[0]));
+  const sorted=[...fs].sort((a,b)=>b.avg_review-a.avg_review).slice(0,10);
+  makeChart('topShopsChart',{type:'bar',data:{labels:sorted.map(s=>s.name.length>18?s.name.slice(0,18)+'…':s.name),datasets:[{data:sorted.map(s=>s.avg_review.toFixed(2)),backgroundColor:sorted.map(s=>COLORS[s.cluster]||'#7d9b76'),borderRadius:5,borderSkipped:false}]},options:{...chartDefaults,indexAxis:'y',scales:{...chartDefaults.scales,x:{...chartDefaults.scales.x,min:3.5,max:5}}}});
+  const pCounts={};fs.forEach(s=>{pCounts[s.price]=(pCounts[s.price]||0)+1;});
+  buildDonut('priceDonut','priceLegend',Object.keys(pCounts),Object.values(pCounts),Object.keys(pCounts).map(k=>COLORS[k]||PALETTE[0]));
+  const sData=fs.map(s=>({x:s.quietness,y:s.rating,backgroundColor:COLORS[s.cluster]+'cc',borderColor:COLORS[s.cluster],r:7,label:s.name}));
+  makeChart('scatterChart',{type:'bubble',data:{datasets:[{data:sData,borderWidth:1}]},options:{...chartDefaults,scales:{x:{...chartDefaults.scales.x,title:{display:true,text:'Quietness Score',color:'#9b8070'},min:2,max:10},y:{...chartDefaults.scales.y,title:{display:true,text:'Rating',color:'#9b8070'},min:3.5,max:5}},plugins:{...chartDefaults.plugins,tooltip:{...chartDefaults.plugins.tooltip,callbacks:{label:ctx=>`${ctx.raw.label}: (Q=${ctx.raw.x}, R=${ctx.raw.y})`}}}}});
+}
+
+// ── REVIEWS ──
+function buildReviews(){
+  const pur=Object.entries(reviewsByPurpose).sort((a,b)=>b[1]-a[1]);
+  makeChart('purposeChart',{type:'bar',data:{labels:pur.map(p=>p[0]),datasets:[{data:pur.map(p=>p[1]),backgroundColor:PALETTE,borderRadius:5,borderSkipped:false}]},options:{...chartDefaults,indexAxis:'y'}});
+  buildDonut('customerDonut','customerLegend',Object.keys(reviewsByCustomer),Object.values(reviewsByCustomer),PALETTE);
+  makeChart('ageChart',{type:'bar',data:{labels:Object.keys(reviewsByAge),datasets:[{data:Object.values(reviewsByAge),backgroundColor:PALETTE.slice(0,4),borderRadius:6,borderSkipped:false}]},options:{...chartDefaults,scales:{...chartDefaults.scales,y:{...chartDefaults.scales.y,min:3.9,max:4.3}}}});
+  const nats=Object.entries(reviewsByNat).sort((a,b)=>b[1]-a[1]);
+  makeChart('nationalityChart',{type:'bar',data:{labels:nats.map(n=>n[0]),datasets:[{data:nats.map(n=>n[1]),backgroundColor:PALETTE,borderRadius:5,borderSkipped:false}]},options:{...chartDefaults,scales:{...chartDefaults.scales,y:{...chartDefaults.scales.y,min:3.9,max:4.3}}}});
+  buildDonut('genderDonut','genderLegend',Object.keys(reviewsByGender),Object.values(reviewsByGender),['#7d9b76','#c0724a','#c49a3c']);
+  const bins=Object.keys(scoreDistrib).map(Number);
+  makeChart('scoreHistogram',{type:'bar',data:{labels:bins,datasets:[{data:Object.values(scoreDistrib),backgroundColor:'#c49a3c88',borderColor:'#c49a3c',borderWidth:1,borderRadius:3}]},options:{...chartDefaults}});
+}
+
+// ── MENU ──
+function buildMenu(){
+  const cats={};menus.forEach(m=>{cats[m.category]=(cats[m.category]||0)+1;});
+  buildDonut('menuCatDonut','menuCatLegend',Object.keys(cats),Object.values(cats),PALETTE.slice(0,Object.keys(cats).length));
+  const cP={},cC={};menus.forEach(m=>{cP[m.category]=(cP[m.category]||0)+m.price;cC[m.category]=(cC[m.category]||0)+1;});
+  const cl=Object.keys(cP).sort((a,b)=>cP[b]/cC[b]-cP[a]/cC[a]);
+  makeChart('menuPriceChart',{type:'bar',data:{labels:cl,datasets:[{data:cl.map(c=>Math.round(cP[c]/cC[c])),backgroundColor:PALETTE.slice(0,cl.length),borderRadius:6,borderSkipped:false}]},options:{...chartDefaults}});
+  const sig={},tot={};menus.forEach(m=>{const n=shops.find(s=>s.id===m.shop_id)?.name||'';sig[n]=(sig[n]||0)+(m.sig?1:0);tot[n]=(tot[n]||0)+1;});
+  const sn=Object.keys(sig).map(n=>n.length>15?n.slice(0,15)+'…':n);
+  makeChart('signatureChart',{type:'bar',data:{labels:sn,datasets:[{label:'Signature',data:Object.values(sig),backgroundColor:'#c49a3cbb',borderRadius:4,borderSkipped:false},{label:'Regular',data:Object.keys(sig).map(n=>tot[n]-sig[n]),backgroundColor:'#7d9b7666',borderRadius:4,borderSkipped:false}]},options:{...chartDefaults,plugins:{...chartDefaults.plugins,legend:{display:true,labels:{color:'#9b8070',font:{family:'DM Sans',size:11},padding:16}}},scales:{...chartDefaults.scales,x:{...chartDefaults.scales.x,stacked:true},y:{...chartDefaults.scales.y,stacked:true}}}});
+  const top=[...menus].sort((a,b)=>b.price-a.price).slice(0,8);const mx=top[0].price;
+  document.getElementById('topPriceItems').innerHTML=top.map(m=>`<div class="bar-item"><div class="bar-header"><span class="bar-name">${m.product}</span><span class="bar-val">${m.price.toLocaleString()} MNT</span></div><div class="bar-track"><div class="bar-fill" style="width:${(m.price/mx*100).toFixed(0)}%;background:${m.sig?'#c49a3c':'#7d9b76'}"></div></div></div>`).join('');
+  const clP={},clC={};menus.forEach(m=>{const sh=shops.find(s=>s.id===m.shop_id);if(!sh)return;clP[sh.cluster]=(clP[sh.cluster]||0)+m.price;clC[sh.cluster]=(clC[sh.cluster]||0)+1;});
+  const clK=Object.keys(clP);
+  makeChart('clusterPriceChart',{type:'bar',data:{labels:clK,datasets:[{data:clK.map(k=>Math.round(clP[k]/clC[k])),backgroundColor:clK.map(k=>COLORS[k]),borderRadius:6,borderSkipped:false}]},options:{...chartDefaults}});
+}
+
+// ── ML ──
+function buildML(){
+  const sn=predictions.map(p=>{const s=shops.find(x=>x.id===p.id);return s?(s.name.length>16?s.name.slice(0,16)+'…':s.name):'';});
+  makeChart('rfProbChart',{type:'bar',data:{labels:sn,datasets:[{data:predictions.map(p=>p.rf_prob),backgroundColor:predictions.map(p=>p.rf_pred?'#7d9b76aa':'#c0724aaa'),borderColor:predictions.map(p=>p.rf_pred?'#7d9b76':'#c0724a'),borderWidth:1,borderRadius:5,borderSkipped:false}]},options:{...chartDefaults,plugins:{...chartDefaults.plugins,tooltip:{...chartDefaults.plugins.tooltip,callbacks:{label:ctx=>`Prob: ${(ctx.raw*100).toFixed(0)}% | ${ctx.raw>=.5?'✅ Recommended':'❌ Not recommended'}`}}},scales:{...chartDefaults.scales,y:{...chartDefaults.scales.y,min:0,max:1}}}});
+  makeChart('rfVsLrChart',{type:'line',data:{labels:sn,datasets:[{label:'RF Probability',data:predictions.map(p=>p.rf_prob),borderColor:'#7d9b76',backgroundColor:'rgba(125,155,118,.1)',tension:.3,pointRadius:4,pointBackgroundColor:predictions.map(p=>p.rf_pred?'#7d9b76':'#c0724a'),yAxisID:'y'},{label:'LR Predicted Score',data:predictions.map(p=>p.lr_pred),borderColor:'#c49a3c',backgroundColor:'rgba(196,154,60,.1)',tension:.3,pointRadius:4,pointBackgroundColor:'#c49a3c',yAxisID:'y2'}]},options:{...chartDefaults,plugins:{...chartDefaults.plugins,legend:{display:true,labels:{color:'#9b8070',font:{family:'DM Sans',size:11},padding:16}}},scales:{x:{...chartDefaults.scales.x},y:{...chartDefaults.scales.y,min:0,max:1.1,title:{display:true,text:'RF Prob',color:'#7d9b76'},position:'left'},y2:{min:3.5,max:5,title:{display:true,text:'LR Score',color:'#c49a3c'},position:'right',grid:{drawOnChartArea:false},ticks:{color:'#9b8070'}}}}});
+  document.getElementById('predTable').innerHTML=`<thead><tr>
+    <th>${t('tbl_shop')}</th><th>${t('tbl_district')}</th><th>${t('tbl_cluster')}</th>
+    <th>${t('tbl_rf_pred')}</th><th>${t('tbl_rf_prob')}</th><th>${t('tbl_lr_score')}</th><th>${t('tbl_actual')}</th>
+  </tr></thead><tbody>`+predictions.map(p=>{const s=shops.find(x=>x.id===p.id);return`<tr>
+    <td style="font-weight:500">${s?.name||''}</td>
+    <td>${s?.district||''}</td>
+    <td><span class="cluster-pill cluster-${(s?.cluster||'').split(' ')[0].toLowerCase()}">${t('cluster_'+(s?.cluster||'').split(' ')[0].toLowerCase())}</span></td>
+    <td>${p.rf_pred?`<span style="color:var(--sage-dark)">${t('rf_yes')}</span>`:`<span style="color:var(--family)">${t('rf_no')}</span>`}</td>
+    <td><span style="font-family:'DM Mono',monospace;color:${p.rf_prob>=.5?'var(--sage-dark)':'var(--family)'}">${(p.rf_prob*100).toFixed(0)}%</span></td>
+    <td><span style="font-family:'DM Mono',monospace;color:var(--gold)">${p.lr_pred.toFixed(2)}</span></td>
+    <td><span style="font-family:'DM Mono',monospace">${s?.rating.toFixed(1)||''}</span></td>
+  </tr>`;}).join('')+'</tbody>';
+}
+
+// ─────────────────────────────────────────────────────────────
+// UPGRADE 1: LIVE SEARCH (Shops page)
+// ─────────────────────────────────────────────────────────────
+let searchTerm='';
+function quickFilter(key,el){
+  el.classList.toggle('active');
+  if(activeQuickFilters.has(key))activeQuickFilters.delete(key);
+  else activeQuickFilters.add(key);
+  liveSearch();
+}
+function liveSearch(){
+  searchTerm=document.getElementById('shopSearch').value.toLowerCase().trim();
+  renderShopsTable();
+}
+function matchesSearch(s){
+  const qfOk=[...activeQuickFilters].every(f=>{
+    if(f==='wifi')return s.wifi===1;
+    if(f==='study')return s.study===1;
+    if(f==='meeting')return s.meeting===1;
+    if(f==='family')return s.family===1;
+    if(f==='quiet')return s.quietness>=8;
+    return true;
+  });
+  if(!qfOk)return false;
+  if(!searchTerm)return true;
+  const haystack=[s.name,s.district,s.cluster,s.price,s.wifi?'wifi':'',s.study?'study':'',s.meeting?'meeting':'',s.family?'family':''].join(' ').toLowerCase();
+  return haystack.includes(searchTerm);
+}
+function highlight(text){
+  if(!searchTerm)return text;
+  const re=new RegExp(`(${searchTerm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');
+  return text.replace(re,'<span class="hl">$1</span>');
+}
+function renderShopsTable(){
+  const filtered=shops.filter(s=>matchesSearch(s));
+  document.getElementById('searchCount').textContent=
+    t('showing_x_of_y').replace('{{n}}',filtered.length).replace('{{total}}',shops.length);
+  const tbody=filtered.length?filtered.map(s=>`<tr>
+    <td style="color:var(--muted)">${s.id}</td>
+    <td style="font-weight:500">${highlight(s.name)}</td>
+    <td>${highlight(s.district)}</td>
+    <td><span style="font-size:10px;font-weight:600;color:${COLORS[s.price]}">${t('price_'+s.price.toLowerCase().replace('-',''))}</span></td>
+    <td><span style="color:var(--gold);font-family:'DM Mono',monospace">${s.rating}</span></td>
+    <td>${s.quietness}/10</td>
+    <td class="${s.wifi?'feat-yes':'feat-no'}">${s.wifi?t('yes_text'):t('no_text')}</td>
+    <td class="${s.study?'feat-yes':'feat-no'}">${s.study?'✔':'✘'}</td>
+    <td class="${s.meeting?'feat-yes':'feat-no'}">${s.meeting?'✔':'✘'}</td>
+    <td class="${s.family?'feat-yes':'feat-no'}">${s.family?'✔':'✘'}</td>
+    <td><span class="cluster-pill cluster-${s.cluster.split(' ')[0].toLowerCase()}">${t('cluster_'+s.cluster.split(' ')[0].toLowerCase())}</span></td>
+  </tr>`).join(''):`<tr><td colspan="11" class="no-results">${t('no_results')}</td></tr>`;
+  document.getElementById('shopsTable').innerHTML=`<thead><tr>
+    <th>#</th><th>${t('tbl_name')}</th><th>${t('tbl_district')}</th><th>${t('tbl_price')}</th>
+    <th>${t('tbl_rating')}</th><th>${t('tbl_quietness')}</th><th>${t('tbl_wifi')}</th>
+    <th>${t('tbl_study')}</th><th>${t('tbl_meeting')}</th><th>${t('tbl_family')}</th><th>${t('tbl_cluster')}</th>
+  </tr></thead><tbody>${tbody}</tbody>`;
+}
+function buildShops(){
+  const snames=shops.map(s=>s.name.length>14?s.name.slice(0,14)+'…':s.name);
+  makeChart('featureChart',{type:'bar',data:{labels:snames,datasets:[{label:'WiFi',data:shops.map(s=>s.wifi),backgroundColor:'#7d9b76aa',borderRadius:3,borderSkipped:false},{label:'Study',data:shops.map(s=>s.study),backgroundColor:'#c49a3caa',borderRadius:3,borderSkipped:false},{label:'Meeting',data:shops.map(s=>s.meeting),backgroundColor:'#c0724aaa',borderRadius:3,borderSkipped:false},{label:'Family',data:shops.map(s=>s.family),backgroundColor:'#8b5e8caa',borderRadius:3,borderSkipped:false}]},options:{...chartDefaults,scales:{...chartDefaults.scales,y:{...chartDefaults.scales.y,min:0,max:1.3,ticks:{color:'#9b8070',stepSize:1}}},plugins:{...chartDefaults.plugins,legend:{display:true,labels:{color:'#9b8070',font:{family:'DM Sans',size:11},padding:16,boxWidth:10}}}}});
+  const dC={};shops.forEach(s=>{dC[s.district]=(dC[s.district]||0)+1;});
+  buildDonut('districtDonut','districtLegend',Object.keys(dC),Object.values(dC),PALETTE.slice(0,5));
+  renderShopsTable();
+}
+
+// ─────────────────────────────────────────────────────────────
+// UPGRADE 2: "BEST FOR ME" RECOMMENDER
+// ─────────────────────────────────────────────────────────────
+const prefs={purpose:null,wifi:'yes',price:'Mid-range',quiet:'high',rating:'high',district:'any'};
+function toggleOpt(el,key){
+  const group=el.closest('.rec-options');
+  group.querySelectorAll('.rec-opt').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected');
+  prefs[key]=el.dataset.val;
+}
+function resetRecommender(){
+  prefs.purpose=null;prefs.wifi='yes';prefs.price='Mid-range';prefs.quiet='high';prefs.rating='high';prefs.district='any';
+  document.querySelectorAll('.rec-opt').forEach(b=>b.classList.remove('selected'));
+  // restore defaults
+  document.querySelector('#q-wifi [data-val="yes"]').classList.add('selected');
+  document.querySelector('#q-price [data-val="Mid-range"]').classList.add('selected');
+  document.querySelector('#q-quiet [data-val="high"]').classList.add('selected');
+  document.querySelector('#q-rating [data-val="high"]').classList.add('selected');
+  document.querySelector('#q-district [data-val="any"]').classList.add('selected');
+  document.getElementById('recResults').style.display='none';
+}
+function scoreShop(s){
+  let score=0,matches=[],misses=[];
+  // purpose
+  if(prefs.purpose==='study'){if(s.study){score+=2;matches.push('📚 Study-friendly');}else misses.push('📚 Study');}
+  if(prefs.purpose==='meeting'){if(s.meeting){score+=2;matches.push('💼 Meeting-ready');}else misses.push('💼 Meeting');}
+  if(prefs.purpose==='family'){if(s.family){score+=2;matches.push('👨‍👩‍👧 Family-friendly');}else misses.push('👨‍👩‍👧 Family');}
+  // wifi
+  if(prefs.wifi==='yes'){if(s.wifi){score+=2;matches.push('📶 WiFi');}else{score-=1;misses.push('📶 No WiFi');}}
+  // price
+  if(prefs.price!=='any'){if(s.price===prefs.price){score+=2;matches.push('💲 '+s.price);}else misses.push('💲 '+s.price+' (want '+prefs.price+')');}
+  // quiet
+  if(prefs.quiet==='high'){if(s.quietness>=8){score+=2;matches.push('🔇 Very quiet ('+s.quietness+'/10)');}else if(s.quietness>=6){score+=1;matches.push('🔉 Moderate quiet');}else misses.push('🔇 Too noisy ('+s.quietness+'/10)');}
+  else if(prefs.quiet==='medium'){if(s.quietness>=6){score+=1;matches.push('🔉 Adequate quiet');}else misses.push('🔇 Noisy');}
+  // rating
+  if(prefs.rating==='top'){if(s.rating>=4.6){score+=3;matches.push('🏆 Top-tier '+s.rating);}else if(s.rating>=4.3){score+=1;}else{score-=1;misses.push('⭐ Rating below top tier');}}
+  else if(prefs.rating==='high'){if(s.rating>=4.3){score+=2;matches.push('⭐ Highly rated '+s.rating);}else misses.push('⭐ Rating below 4.3');}
+  // district
+  if(prefs.district!=='any'){if(s.district===prefs.district){score+=2;matches.push('📍 '+s.district);}else misses.push('📍 Not in '+prefs.district);}
+  // base rating bonus
+  score+=s.rating*0.5;
+  return{score,matches,misses};
+}
+function runRecommender(){
+  const scored=shops.map(s=>({...s,...scoreShop(s)})).sort((a,b)=>b.score-a.score);
+  const maxScore=scored[0].score;
+  const resultsEl=document.getElementById('recResults');
+  resultsEl.style.display='block';
+  document.getElementById('recResultsTitle').textContent=t('rec_results_title');
+  document.getElementById('recResultsSub').textContent=t('scored_cafes').replace('{{n}}',shops.length);
+  document.getElementById('recCards').innerHTML=scored.map((s,i)=>{
+    const pct=Math.max(0,Math.min(100,(s.score/maxScore*100))).toFixed(0);
+    const sigItem=menus.find(m=>m.shop_id===s.id&&m.sig);
+    const rankCls=i===0?'rec-rank-1':i===1?'rec-rank-2':i===2?'rec-rank-3':'rec-rank-n';
+    const coords=shopCoords[s.id];
+    const mapsUrl=coords?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.name+' Ulaanbaatar')}`:'#';
+    return`<div class="rec-card${i===0?' top-pick':''}">
+      <div class="rec-rank ${rankCls}">${i+1}</div>
+      <div class="rec-card-name">${s.name}</div>
+      <div class="rec-card-meta">
+        <span>📍 ${s.district}</span>
+        <span>⭐ ${s.rating}</span>
+        <span>💲 ${t('price_'+s.price.toLowerCase().replace('-',''))}</span>
+        <span>🔇 ${s.quietness}/10</span>
+      </div>
+      <div class="rec-score-bar"><div class="rec-score-fill" style="width:${pct}%"></div></div>
+      <div class="rec-score-label"><span>${t('match_score')}</span><span>${pct}%</span></div>
+      <div class="rec-tags">
+        ${s.matches.map(m=>`<span class="rec-tag-match">${m}</span>`).join('')}
+        ${s.misses.slice(0,2).map(m=>`<span class="rec-tag-miss">${m}</span>`).join('')}
+      </div>
+      ${sigItem?`<div class="rec-sig-item">${t('sig_label')} <strong>${sigItem.product}</strong> — ${sigItem.price.toLocaleString()} MNT</div>`:''}
+      <a class="directions-btn" href="${mapsUrl}" target="_blank" style="margin-top:10px;display:inline-block">${t('open_maps')}</a>
+    </div>`;
+  }).join('');
+  resultsEl.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ─────────────────────────────────────────────────────────────
+// UPGRADE 3: LEAFLET REAL MAP
+// ─────────────────────────────────────────────────────────────
+function haversine(lat1,lng1,lat2,lng2){
+  const R=6371,dLat=(lat2-lat1)*Math.PI/180,dLng=(lng2-lng1)*Math.PI/180;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function clusterColor(cluster){
+  return{
+    'Study Cafes':'#7d9b76','Business Cafes':'#c49a3c','Family Cafes':'#c0724a'
+  }[cluster]||'#9b8070';
+}
+function makeLeafletIcon(color){
+  return L.divIcon({
+    className:'',
+    html:`<div style="width:30px;height:30px;background:${color};border:3px solid white;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 3px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;"><span style="transform:rotate(45deg);font-size:12px">☕</span></div>`,
+    iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-32]
+  });
+}
+function initLeaflet(){
+  leafletMap=L.map('leafletMap',{center:[47.9077,106.9407],zoom:13,zoomControl:true});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'© <a href="https://openstreetmap.org">OpenStreetMap</a>',maxZoom:19
+  }).addTo(leafletMap);
+  shops.forEach(s=>{
+    const c=shopCoords[s.id];if(!c)return;
+    const color=clusterColor(s.cluster);
+    const marker=L.marker([c.lat,c.lng],{icon:makeLeafletIcon(color)});
+    const pred=predictions.find(p=>p.id===s.id);
+    const sig=menus.find(m=>m.shop_id===s.id&&m.sig);
+    marker.bindPopup(`
+      <div class="lpop-name">${s.name}</div>
+      <div class="lpop-row">📍 <strong>${s.district}</strong></div>
+      <div class="lpop-row">⭐ <strong>${s.rating}</strong> &nbsp;|&nbsp; 💲 <strong>${s.price}</strong></div>
+      <div class="lpop-row">📶 WiFi: <strong>${s.wifi?'Yes':'No'}</strong> &nbsp;|&nbsp; 🔇 Quiet: <strong>${s.quietness}/10</strong></div>
+      ${pred?`<div class="lpop-row">🤖 RF: <strong>${pred.rf_pred?'✅ Recommended':'❌ Not rec.'}</strong> (${(pred.rf_prob*100).toFixed(0)}%)</div>`:''}
+      ${sig?`<div class="lpop-row">⭐ Signature: <strong>${sig.product}</strong></div>`:''}
+      <a class="lpop-btn" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}" target="_blank">🗺️ Get Directions</a>
+    `,{maxWidth:260});
+    marker.addTo(leafletMap);
+    leafletMarkers[s.id]=marker;
+  });
+}
+function updateLeafletFilter(){
+  const filtered=shops.filter(s=>(mapCluster==='all'||s.cluster===mapCluster)&&(mapPrice==='all'||s.price===mapPrice));
+  document.getElementById('mapCount').textContent=t('showing_n_cafes').replace('{{n}}',filtered.length);
+  shops.forEach(s=>{
+    const m=leafletMarkers[s.id];if(!m)return;
+    const show=filtered.some(f=>f.id===s.id);
+    if(show&&!leafletMap.hasLayer(m))m.addTo(leafletMap);
+    else if(!show&&leafletMap.hasLayer(m))leafletMap.removeLayer(m);
+  });
+  if(userLat!==null)updateNearestList(filtered);
+}
+function setMapFilter(val,el){
+  mapCluster=val;
+  document.querySelectorAll('.map-chip').forEach(c=>{if(c.onclick?.toString().includes('setMapFilter'))c.classList.remove('active');});
+  el.classList.add('active');
+  if(leafletMap)updateLeafletFilter();
+}
+function setMapPrice(val,el){
+  mapPrice=val;
+  document.querySelectorAll('.map-chip').forEach(c=>{if(c.onclick?.toString().includes('setMapPrice'))c.classList.remove('active');});
+  el.classList.add('active');
+  if(leafletMap)updateLeafletFilter();
+}
+function requestLocation(){
+  const dot=document.getElementById('gpsDot');
+  const statusText=document.getElementById('gpsStatusText');
+  statusText.textContent='Requesting your location…';
+  dot.className='gps-dot';
+  if(!navigator.geolocation){statusText.textContent='Geolocation not supported by your browser.';dot.className='gps-dot error';return;}
+  navigator.geolocation.getCurrentPosition(pos=>{
+    userLat=pos.coords.latitude;userLng=pos.coords.longitude;
+    dot.className='gps-dot active';
+    statusText.textContent='Location found! Cafés ranked by walking distance from you.';
+    document.getElementById('gpsCoords').textContent=`${userLat.toFixed(4)}°N, ${userLng.toFixed(4)}°E`;
+    if(!leafletMap)initLeaflet();
+    if(userMarker)userMarker.remove();
+    userMarker=L.circleMarker([userLat,userLng],{radius:10,fillColor:'#4285f4',fillOpacity:.9,color:'white',weight:3}).addTo(leafletMap);
+    userMarker.bindPopup('<strong>📍 You are here</strong>').openPopup();
+    leafletMap.setView([userLat,userLng],14);
+    updateNearestList(shops.filter(s=>(mapCluster==='all'||s.cluster===mapCluster)&&(mapPrice==='all'||s.price===mapPrice)));
+  },()=>{
+    // demo mode: UB center
+    userLat=47.9077;userLng=106.9407;
+    dot.className='gps-dot';
+    statusText.textContent='📍 Demo mode — using Ulaanbaatar city center as your location.';
+    document.getElementById('gpsCoords').textContent=`${userLat.toFixed(4)}°N, ${userLng.toFixed(4)}°E`;
+    if(!leafletMap)initLeaflet();
+    if(userMarker)userMarker.remove();
+    userMarker=L.circleMarker([userLat,userLng],{radius:10,fillColor:'#4285f4',fillOpacity:.9,color:'white',weight:3}).addTo(leafletMap);
+    userMarker.bindPopup('<strong>📍 Demo location (UB center)</strong>').openPopup();
+    leafletMap.setView([userLat,userLng],13);
+    updateNearestList(shops.filter(s=>(mapCluster==='all'||s.cluster===mapCluster)&&(mapPrice==='all'||s.price===mapPrice)));
+  },{timeout:8000});
+}
+function clearLocation(){
+  userLat=null;userLng=null;
+  document.getElementById('gpsDot').className='gps-dot';
+  document.getElementById('gpsStatusText').textContent='Press "Use My Location" to find cafés near you.';
+  document.getElementById('gpsCoords').textContent='';
+  if(userMarker){userMarker.remove();userMarker=null;}
+  document.getElementById('nearestList').innerHTML='<div style="padding:24px;text-align:center;color:var(--muted);font-size:12px">📍 Enable location to see cafés ranked by distance</div>';
+  document.getElementById('nearestCount').textContent='— cafés';
+}
+function updateNearestList(filteredShops){
+  const withDist=filteredShops.map(s=>{
+    const c=shopCoords[s.id];
+    const dist=c?haversine(userLat,userLng,c.lat,c.lng):999;
+    return{...s,dist};
+  }).sort((a,b)=>a.dist-b.dist);
+  document.getElementById('nearestCount').textContent=`${withDist.length} cafés`;
+  document.getElementById('nearestList').innerHTML=withDist.map((s,i)=>{
+    const distStr=s.dist<1?(s.dist*1000).toFixed(0)+t('m_away'):s.dist.toFixed(2)+t('km_away');
+    const clsKey=s.cluster.split(' ')[0].toLowerCase();
+    const coords=shopCoords[s.id];
+    const mapsUrl=coords?`https://www.google.com/maps/dir/?api=1&destination=${coords.lat},${coords.lng}`:'#';
+    return`<div class="nearest-item" onclick="if(leafletMarkers[${s.id}]){leafletMarkers[${s.id}].openPopup();leafletMap.setView([${coords?.lat||0},${coords?.lng||0}],15);}">
+      <div class="nearest-rank">#${i+1}</div>
+      <div class="nearest-name">${s.name}</div>
+      <div class="nearest-meta"><span class="nearest-dist">📍 ${distStr}</span><span style="color:var(--gold)">⭐ ${s.rating}</span></div>
+      <div class="nearest-meta" style="margin-top:3px">
+        <span class="cluster-pill cluster-${clsKey}" style="font-size:9px">${t('cluster_'+clsKey)}</span>
+        <span>${t('price_'+s.price.toLowerCase().replace('-',''))}</span>${s.wifi?'<span style="color:var(--sage-dark);font-size:10px">📶</span>':''}
+      </div>
+      <a class="directions-btn" href="${mapsUrl}" target="_blank" onclick="event.stopPropagation()">${t('directions')}</a>
+    </div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────────────────────
+// i18n — MULTILINGUAL SUPPORT
+// Languages: mn (Mongolian), en (English), ru (Russian), zh (Chinese)
+// Default: mn
+// ─────────────────────────────────────────────────────────────
+const TRANSLATIONS={
+  mn:{
+    // Header / Nav
+    nav_overview:'📊 Ерөнхий тойм',
+    nav_reviews:'💬 Сэтгэгдэл',
+    nav_menu:'☕ Цэс',
+    nav_ml:'🤖 ML Загвар',
+    nav_shops:'🏪 Кафенүүд',
+    nav_gps:'📍 Кафе хайх',
+    nav_recommend:'✨ Надад тохирох',
+    badge_shops:'20 Кафе',
+    badge_reviews:'239 Сэтгэгдэл',
+    brand_sub:'Улаанбаатарын кафены шинжилгээ',
+    // Filter bar
+    filter_cluster:'Ангилал',
+    filter_price:'Үнийн түвшин',
+    all:'Бүгд',
+    cluster_study:'Суралцах кафе',
+    cluster_business:'Бизнесийн кафе',
+    cluster_family:'Гэр бүлийн кафе',
+    price_budget:'Хямд',
+    price_mid:'Дунд зэрэг',
+    price_premium:'Өндөр зэрэг',
+    // Overview
+    overview_title:'Хотын тойм',
+    overview_sub:'Улаанбаатарын кафены ерөнхий байдал',
+    kpi_rating:'Дундаж үнэлгээ',
+    kpi_rating_sub:'бүх кафены дундаж',
+    kpi_shops:'Нийт кафе',
+    kpi_shops_sub:'5 дүүрэг',
+    kpi_wifi:'WiFi-тай хувь',
+    kpi_wifi_sub:'20-оос 15 кафе',
+    kpi_quiet:'Дундаж чимээгүй байдал',
+    kpi_quiet_sub:'10-аас',
+    kpi_rf:'RF санал болгосон',
+    kpi_rf_sub:'20-оос 17 кафе',
+    chart_district_rating:'📍 Дүүрэг тус бүрийн дундаж үнэлгээ',
+    chart_cluster_dist:'🗂️ Ангиллын тархалт',
+    chart_top_shops:'🏆 Шилдэг кафенүүд — Дундаж үнэлгээ',
+    chart_price_breakdown:'💲 Үнийн түвшний задаргаа',
+    chart_quiet_rating:'🔇 Чимээгүй байдал vs Үнэлгээ',
+    // Reviews
+    reviews_title:'Сэтгэгдэл & Дүн шинжилгээ',
+    reviews_sub:'239 хэрэглэгчийн сэтгэгдэл шинжилсэн',
+    chart_visit_purpose:'🎯 Зочлох зорилгоор сэтгэгдэл',
+    chart_customer_type:'👥 Хэрэглэгчийн төрлийн тархалт',
+    chart_age_score:'🎂 Насны бүлгээр дундаж үнэлгээ',
+    chart_nationality:'🌍 Үндэсний харьяаллаар дундаж үнэлгээ',
+    chart_gender:'⚥ Хүйсний тархалт',
+    chart_score_dist:'📈 Үнэлгээний тархалт',
+    // Menu
+    menu_title:'Цэсний шинжилгээ',
+    menu_sub:'20 кафеэр 80 бүтээгдэхүүн',
+    chart_menu_cat:'🍽️ Цэсний ангилал',
+    chart_menu_price:'💰 Ангиллаар дундаж үнэ (MNT)',
+    chart_signature:'⭐ Кафе тус бүрийн онцлог бүтээгдэхүүн',
+    chart_top_price:'💎 Хамгийн үнэтэй бүтээгдэхүүнүүд',
+    chart_cluster_price:'🗂️ Ангиллаар дундаж цэсний үнэ',
+    // ML
+    ml_title:'ML Таамаглал',
+    ml_sub:'Санамсаргүй ой + Логистик регрессийн загвар',
+    chart_rf_prob:'🤖 Санамсаргүй ой — Кафе тус бүрийн санал болгох магадлал',
+    ml_pred_summary:'📋 Таамаглалын дүгнэлт',
+    ml_rf_recommended:'RF санал болгосон',
+    ml_rf_rate:'85% санал болгогдсон',
+    ml_lr_score:'LR дундаж таамагласан оноо',
+    ml_lr_sub:'шугаман регрессийн оноо',
+    ml_accuracy:'🎯 Загварын нарийвчлал',
+    chart_rf_vs_lr:'📊 RF магадлал vs LR таамагласан оноо',
+    ml_all_predictions:'🗃️ Бүх таамаглал — Кафений дэлгэрэнгүй',
+    // Shops
+    shops_title:'Бүх кафенүүд',
+    shops_sub:'Улаанбаатар даяар 20 кафе',
+    quick_filter:'Хурдан шүүлт:',
+    tag_wifi:'📶 WiFi',
+    tag_study:'📚 Суралцах',
+    tag_meeting:'💼 Уулзалт',
+    tag_family:'👨‍👩‍👧 Гэр бүл',
+    tag_quiet:'🔇 Маш чимээгүй',
+    search_placeholder:'Нэр, дүүрэг, онцлогоор хайх…',
+    chart_features:'🔧 Кафе тус бүрийн боломжууд',
+    chart_by_district:'🏙️ Дүүрэг тус бүрийн кафе',
+    shops_directory:'📋 Бүх кафений жагсаалт',
+    // GPS
+    gps_title:'☕ Ойрын кафе хайх',
+    gps_desc:'Байршлаа идэвхжүүлж 20 UB кафеийг бодит газрын зураг дээр харна уу, таноос алхах зайгаар эрэмбэлнэ.',
+    gps_reset:'🔄 Дахилт',
+    gps_locate:'📍 Миний байршил ашиглах',
+    gps_status_idle:'Ойр кафе хайхын тулд "Миний байршил ашиглах" дарна уу.',
+    map_filter:'Газрын зураг шүүх:',
+    all_clusters:'Бүх ангилал',
+    cluster_study_short:'Суралцах',
+    cluster_business_short:'Бизнес',
+    cluster_family_short:'Гэр бүл',
+    map_title:'📍 Улаанбаатар — Шууд гудамжны газрын зураг',
+    map_hint:'Дэлгэрэнгүйг харахын тулд тэмдэглэгээн дээр дарна уу · Томруулахын тулд гүйлгэнэ',
+    nearest_title:'Ойрын кафенүүд',
+    nearest_prompt:'📍 Зайгаар эрэмбэлсэн кафег харахын тулд байршлаа идэвхжүүлнэ үү',
+    // Recommender
+    rec_title:'Надад тохирох',
+    rec_sub:'Хэрэгцээгээ хэлнэ үү — бид тохирох кафеийг эрэмбэлнэ',
+    rec_form_title:'✨ Тохирох кафеэ олох',
+    rec_form_desc:'Хэдэн асуултад хариулна уу, бид 20 UB кафеийг таны хувьд оноо өгнө.',
+    q_purpose:'Зочлох зорилго?',
+    opt_studying:'📚 Суралцах',
+    opt_meeting:'💼 Уулзалт',
+    opt_family_out:'👨‍👩‍👧 Гэр бүлийн аялал',
+    opt_casual:'☕ Тухтай амрах',
+    q_wifi:'WiFi хэр чухал вэ?',
+    opt_wifi_yes:'📶 Заавал байх ёстой',
+    opt_wifi_no:'🚫 Хамаагүй',
+    q_price:'Үнийн хязгаарын сонголт?',
+    opt_budget:'💚 Хямд',
+    opt_mid:'💛 Дунд зэрэг',
+    opt_premium:'💎 Өндөр зэрэг',
+    opt_any_price:'🤷 Хамаагүй',
+    q_quiet:'Хэр чимээгүй байх ёстой вэ?',
+    opt_any_noise:'🎵 Чимээ хамаагүй',
+    opt_mod_quiet:'🔉 Дунд зэрэг чимээгүй',
+    opt_very_quiet:'🔇 Маш чимээгүй (8+)',
+    q_rating:'Үнэлгээний чухалчлал?',
+    opt_any_rating:'⭐ Ямар ч үнэлгээ',
+    opt_high_rating:'⭐⭐ Зөвхөн 4.3+',
+    opt_top_rating:'🏆 Дээд зэрэг (4.6+)',
+    q_district:'Дүүргийн сонголт?',
+    opt_anywhere:'📍 Хаана ч болно',
+    rec_find_btn:'✨ Кафе олох',
+    rec_reset:'Тохиргоог дахилт',
+    rec_results_title:'Таны хамгийн тохирох кафенүүд',
+    // Dynamic strings (used in JS)
+    showing_x_of_y:'{{n}}-ийг {{total}}-аас харуулж байна',
+    showing_n_cafes:'{{n}} кафе харуулж байна',
+    tbl_name:'Нэр',tbl_district:'Дүүрэг',tbl_price:'Үнэ',tbl_rating:'Үнэлгээ',
+    tbl_quietness:'Чимээгүй',tbl_wifi:'WiFi',tbl_study:'Суралцах',
+    tbl_meeting:'Уулзалт',tbl_family:'Гэр бүл',tbl_cluster:'Ангилал',
+    tbl_shop:'Кафе',tbl_rf_pred:'RF Таамаглал',tbl_rf_prob:'RF Магадлал',
+    tbl_lr_score:'LR Оноо',tbl_actual:'Бодит үнэлгээ',
+    no_results:'Хайлтад таарсан кафе алга. Өөр түлхүүр үг эсвэл шүүлтийг арилгана уу.',
+    yes_text:'✔ Тийм',no_text:'✘ Үгүй',
+    match_score:'Тохирол',
+    scored_cafes:'{{n}} кафед таны сонголтоор оноо өгсөн',
+    rf_yes:'✅ Тийм',rf_no:'❌ Үгүй',
+    recommended:'✅ Санал болгосон',not_recommended:'❌ Санал болгоогүй',
+    directions:'🗺️ Чиглэл авах',
+    open_maps:'🗺️ Газрын зураг нээх',
+    km_away:'км зайтай',m_away:'м зайтай',
+    demo_mode:'📍 Демо горим — Улаанбаатар хотын төвийг байршил болгон ашиглаж байна.',
+    loc_found:'Байршил олдлоо! Кафенүүд таноос алхах зайгаар эрэмбэлэгдлээ.',
+    loc_requesting:'Таны байршлыг хүсч байна…',
+    loc_not_supported:'Таны хөтөч геолокацийг дэмждэггүй.',
+    sig_label:'⭐ Онцлог:',
+  },
+  en:{
+    nav_overview:'📊 Overview',nav_reviews:'💬 Reviews',nav_menu:'☕ Menu',
+    nav_ml:'🤖 ML Model',nav_shops:'🏪 Shops',nav_gps:'📍 Find a Café',nav_recommend:'✨ Best for Me',
+    badge_shops:'20 Shops',badge_reviews:'239 Reviews',brand_sub:'Ulaanbaatar Coffee Shop Analysis',
+    filter_cluster:'Cluster',filter_price:'Price',all:'All',
+    cluster_study:'Study Cafes',cluster_business:'Business Cafes',cluster_family:'Family Cafes',
+    price_budget:'Budget',price_mid:'Mid-range',price_premium:'Premium',
+    overview_title:'City Overview',overview_sub:'Ulaanbaatar café landscape at a glance',
+    kpi_rating:'Avg Rating',kpi_rating_sub:'across all shops',
+    kpi_shops:'Total Shops',kpi_shops_sub:'5 districts',
+    kpi_wifi:'WiFi Coverage',kpi_wifi_sub:'15 of 20 shops',
+    kpi_quiet:'Avg Quietness',kpi_quiet_sub:'out of 10',
+    kpi_rf:'RF Recommended',kpi_rf_sub:'17 of 20 shops',
+    chart_district_rating:'📍 Avg Rating by District',chart_cluster_dist:'🗂️ Cluster Distribution',
+    chart_top_shops:'🏆 Top Shops — Avg Review Score',chart_price_breakdown:'💲 Price Level Breakdown',
+    chart_quiet_rating:'🔇 Quietness Score vs Rating',
+    reviews_title:'Reviews & Sentiment',reviews_sub:'239 customer reviews analyzed',
+    chart_visit_purpose:'🎯 Reviews by Visit Purpose',chart_customer_type:'👥 Customer Type Distribution',
+    chart_age_score:'🎂 Avg Review Score by Age Group',chart_nationality:'🌍 Avg Score by Nationality',
+    chart_gender:'⚥ Gender Distribution',chart_score_dist:'📈 Review Score Distribution',
+    menu_title:'Menu Analysis',menu_sub:'80 items across 20 cafés',
+    chart_menu_cat:'🍽️ Menu Categories',chart_menu_price:'💰 Avg Price by Category (MNT)',
+    chart_signature:'⭐ Signature Items per Shop',chart_top_price:'💎 Most Expensive Items',
+    chart_cluster_price:'🗂️ Avg Menu Price by Cluster',
+    ml_title:'ML Predictions',ml_sub:'Random Forest + Logistic Regression models',
+    chart_rf_prob:'🤖 Random Forest — Recommendation Probability per Shop',
+    ml_pred_summary:'📋 Prediction Summary',ml_rf_recommended:'RF Recommended',
+    ml_rf_rate:'85% recommended rate',ml_lr_score:'Avg LR Predicted Score',
+    ml_lr_sub:'linear regression score',ml_accuracy:'🎯 Model Accuracy',
+    chart_rf_vs_lr:'📊 RF Probability vs LR Predicted Score',
+    ml_all_predictions:'🗃️ All Predictions — Shop Detail',
+    shops_title:'All Shops',shops_sub:'20 cafés across Ulaanbaatar',
+    quick_filter:'Quick filter:',tag_wifi:'📶 WiFi',tag_study:'📚 Study',
+    tag_meeting:'💼 Meeting',tag_family:'👨‍👩‍👧 Family',tag_quiet:'🔇 Very Quiet',
+    search_placeholder:'Search by name, district, feature…',
+    chart_features:'🔧 Feature Availability per Shop',chart_by_district:'🏙️ Shops by District',
+    shops_directory:'📋 All Shops Directory',
+    gps_title:'☕ Find Your Nearest Café',
+    gps_desc:'Enable location access to see all 20 UB cafés on a real interactive map, ranked by walking distance from you.',
+    gps_reset:'🔄 Reset',gps_locate:'📍 Use My Location',
+    gps_status_idle:'Press "Use My Location" to find cafés near you.',
+    map_filter:'Filter map:',all_clusters:'All Clusters',
+    cluster_study_short:'Study',cluster_business_short:'Business',cluster_family_short:'Family',
+    map_title:'📍 Ulaanbaatar — Live Street Map',
+    map_hint:'Click any marker to see details · Scroll to zoom',
+    nearest_title:'Nearest Cafés',nearest_prompt:'📍 Enable location to see cafés ranked by distance',
+    rec_title:'Best for Me',rec_sub:'Tell us what you need — we\'ll rank the perfect café',
+    rec_form_title:'✨ Find Your Perfect Café',
+    rec_form_desc:'Answer a few quick questions and we\'ll score all 20 UB cafés just for you.',
+    q_purpose:'What\'s the visit for?',opt_studying:'📚 Studying',opt_meeting:'💼 Meeting',
+    opt_family_out:'👨‍👩‍👧 Family outing',opt_casual:'☕ Casual hangout',
+    q_wifi:'How important is WiFi?',opt_wifi_yes:'📶 Must have it',opt_wifi_no:'🚫 Don\'t care',
+    q_price:'Preferred price range?',opt_budget:'💚 Budget',opt_mid:'💛 Mid-range',
+    opt_premium:'💎 Premium',opt_any_price:'🤷 Any',
+    q_quiet:'How quiet should it be?',opt_any_noise:'🎵 Don\'t mind noise',
+    opt_mod_quiet:'🔉 Moderate quiet',opt_very_quiet:'🔇 Very quiet (8+)',
+    q_rating:'Rating priority?',opt_any_rating:'⭐ Any rating',opt_high_rating:'⭐⭐ 4.3+ only',
+    opt_top_rating:'🏆 Top tier (4.6+)',q_district:'District preference?',opt_anywhere:'📍 Anywhere',
+    rec_find_btn:'✨ Find My Café',rec_reset:'Reset preferences',rec_results_title:'Your Top Matches',
+    showing_x_of_y:'Showing {{n}} of {{total}}',showing_n_cafes:'Showing {{n}} cafés',
+    tbl_name:'Name',tbl_district:'District',tbl_price:'Price',tbl_rating:'Rating',
+    tbl_quietness:'Quietness',tbl_wifi:'WiFi',tbl_study:'Study',tbl_meeting:'Meeting',
+    tbl_family:'Family',tbl_cluster:'Cluster',tbl_shop:'Shop',tbl_rf_pred:'RF Pred',
+    tbl_rf_prob:'RF Prob',tbl_lr_score:'LR Score',tbl_actual:'Actual Rating',
+    no_results:'No cafés match your search. Try different keywords or clear filters.',
+    yes_text:'✔ Yes',no_text:'✘ No',match_score:'Match score',
+    scored_cafes:'Scored {{n}} cafés based on your preferences',
+    rf_yes:'✅ Yes',rf_no:'❌ No',recommended:'✅ Recommended',not_recommended:'❌ Not rec.',
+    directions:'🗺️ Directions',open_maps:'🗺️ Open in Maps',km_away:'km away',m_away:'m away',
+    demo_mode:'📍 Demo mode — using Ulaanbaatar city center as your location.',
+    loc_found:'Location found! Cafés ranked by walking distance from you.',
+    loc_requesting:'Requesting your location…',loc_not_supported:'Geolocation not supported by your browser.',
+    sig_label:'⭐ Signature:',
+  },
+  ru:{
+    nav_overview:'📊 Обзор',nav_reviews:'💬 Отзывы',nav_menu:'☕ Меню',
+    nav_ml:'🤖 ML Модель',nav_shops:'🏪 Кафе',nav_gps:'📍 Найти кафе',nav_recommend:'✨ Подходит мне',
+    badge_shops:'20 Кафе',badge_reviews:'239 Отзывов',brand_sub:'Анализ кофеен Улан-Батора',
+    filter_cluster:'Категория',filter_price:'Цена',all:'Все',
+    cluster_study:'Кафе для учёбы',cluster_business:'Бизнес-кафе',cluster_family:'Семейные кафе',
+    price_budget:'Бюджет',price_mid:'Средний',price_premium:'Премиум',
+    overview_title:'Обзор города',overview_sub:'Панорама кофеен Улан-Батора',
+    kpi_rating:'Средний рейтинг',kpi_rating_sub:'по всем кафе',
+    kpi_shops:'Всего кафе',kpi_shops_sub:'5 районов',
+    kpi_wifi:'Охват WiFi',kpi_wifi_sub:'15 из 20 кафе',
+    kpi_quiet:'Средняя тишина',kpi_quiet_sub:'из 10',
+    kpi_rf:'RF Рекомендовано',kpi_rf_sub:'17 из 20 кафе',
+    chart_district_rating:'📍 Средний рейтинг по районам',chart_cluster_dist:'🗂️ Распределение категорий',
+    chart_top_shops:'🏆 Лучшие кафе — Средний рейтинг',chart_price_breakdown:'💲 Разбивка по ценовому уровню',
+    chart_quiet_rating:'🔇 Тишина vs Рейтинг',
+    reviews_title:'Отзывы и настроения',reviews_sub:'239 отзывов покупателей проанализировано',
+    chart_visit_purpose:'🎯 Отзывы по цели посещения',chart_customer_type:'👥 Тип клиентов',
+    chart_age_score:'🎂 Средний рейтинг по возрасту',chart_nationality:'🌍 Средний рейтинг по национальности',
+    chart_gender:'⚥ Гендерное распределение',chart_score_dist:'📈 Распределение рейтингов',
+    menu_title:'Анализ меню',menu_sub:'80 позиций в 20 кафе',
+    chart_menu_cat:'🍽️ Категории меню',chart_menu_price:'💰 Средняя цена по категории (MNT)',
+    chart_signature:'⭐ Фирменные блюда в каждом кафе',chart_top_price:'💎 Самые дорогие позиции',
+    chart_cluster_price:'🗂️ Средняя цена меню по категории',
+    ml_title:'ML Прогнозы',ml_sub:'Случайный лес + Логистическая регрессия',
+    chart_rf_prob:'🤖 Случайный лес — Вероятность рекомендации',
+    ml_pred_summary:'📋 Сводка прогнозов',ml_rf_recommended:'RF Рекомендовано',
+    ml_rf_rate:'85% рекомендовано',ml_lr_score:'Средний прогноз LR',
+    ml_lr_sub:'оценка линейной регрессии',ml_accuracy:'🎯 Точность модели',
+    chart_rf_vs_lr:'📊 Вероятность RF vs Прогноз LR',
+    ml_all_predictions:'🗃️ Все прогнозы — Детали кафе',
+    shops_title:'Все кафе',shops_sub:'20 кафе по Улан-Батору',
+    quick_filter:'Быстрый фильтр:',tag_wifi:'📶 WiFi',tag_study:'📚 Учёба',
+    tag_meeting:'💼 Встреча',tag_family:'👨‍👩‍👧 Семья',tag_quiet:'🔇 Очень тихо',
+    search_placeholder:'Поиск по названию, району, функции…',
+    chart_features:'🔧 Наличие функций в кафе',chart_by_district:'🏙️ Кафе по районам',
+    shops_directory:'📋 Каталог всех кафе',
+    gps_title:'☕ Найти ближайшее кафе',
+    gps_desc:'Включите геолокацию, чтобы увидеть 20 кафе Улан-Батора на карте, отсортированных по расстоянию от вас.',
+    gps_reset:'🔄 Сброс',gps_locate:'📍 Использовать моё местоположение',
+    gps_status_idle:'Нажмите «Использовать моё местоположение», чтобы найти кафе рядом.',
+    map_filter:'Фильтр карты:',all_clusters:'Все категории',
+    cluster_study_short:'Учёба',cluster_business_short:'Бизнес',cluster_family_short:'Семья',
+    map_title:'📍 Улан-Батор — Интерактивная карта',
+    map_hint:'Нажмите на маркер для деталей · Прокрутка для масштаба',
+    nearest_title:'Ближайшие кафе',nearest_prompt:'📍 Включите геолокацию для сортировки по расстоянию',
+    rec_title:'Подходит мне',rec_sub:'Скажите, что вам нужно — мы подберём идеальное кафе',
+    rec_form_title:'✨ Найдите идеальное кафе',
+    rec_form_desc:'Ответьте на несколько вопросов и мы оценим 20 кафе для вас.',
+    q_purpose:'Цель посещения?',opt_studying:'📚 Учёба',opt_meeting:'💼 Встреча',
+    opt_family_out:'👨‍👩‍👧 Семейная прогулка',opt_casual:'☕ Приятный отдых',
+    q_wifi:'Насколько важен WiFi?',opt_wifi_yes:'📶 Обязательно',opt_wifi_no:'🚫 Не важно',
+    q_price:'Предпочтительный ценовой диапазон?',opt_budget:'💚 Бюджет',opt_mid:'💛 Средний',
+    opt_premium:'💎 Премиум',opt_any_price:'🤷 Любой',
+    q_quiet:'Насколько должно быть тихо?',opt_any_noise:'🎵 Шум не важен',
+    opt_mod_quiet:'🔉 Умеренная тишина',opt_very_quiet:'🔇 Очень тихо (8+)',
+    q_rating:'Приоритет рейтинга?',opt_any_rating:'⭐ Любой рейтинг',opt_high_rating:'⭐⭐ Только 4.3+',
+    opt_top_rating:'🏆 Высший уровень (4.6+)',q_district:'Предпочтительный район?',opt_anywhere:'📍 Любой',
+    rec_find_btn:'✨ Найти кафе',rec_reset:'Сбросить настройки',rec_results_title:'Ваши лучшие совпадения',
+    showing_x_of_y:'Показано {{n}} из {{total}}',showing_n_cafes:'Показано {{n}} кафе',
+    tbl_name:'Название',tbl_district:'Район',tbl_price:'Цена',tbl_rating:'Рейтинг',
+    tbl_quietness:'Тишина',tbl_wifi:'WiFi',tbl_study:'Учёба',tbl_meeting:'Встреча',
+    tbl_family:'Семья',tbl_cluster:'Категория',tbl_shop:'Кафе',tbl_rf_pred:'RF Прогноз',
+    tbl_rf_prob:'RF Вероятность',tbl_lr_score:'LR Оценка',tbl_actual:'Реальный рейтинг',
+    no_results:'Кафе не найдено. Попробуйте другие ключевые слова или снимите фильтры.',
+    yes_text:'✔ Да',no_text:'✘ Нет',match_score:'Совпадение',
+    scored_cafes:'Оценено {{n}} кафе по вашим предпочтениям',
+    rf_yes:'✅ Да',rf_no:'❌ Нет',recommended:'✅ Рекомендовано',not_recommended:'❌ Не рек.',
+    directions:'🗺️ Маршрут',open_maps:'🗺️ Открыть карту',km_away:'км',m_away:'м',
+    demo_mode:'📍 Демо-режим — используется центр Улан-Батора.',
+    loc_found:'Местоположение найдено! Кафе отсортированы по расстоянию.',
+    loc_requesting:'Запрос вашего местоположения…',loc_not_supported:'Геолокация не поддерживается браузером.',
+    sig_label:'⭐ Фирменное блюдо:',
+  },
+  zh:{
+    nav_overview:'📊 总览',nav_reviews:'💬 评价',nav_menu:'☕ 菜单',
+    nav_ml:'🤖 ML模型',nav_shops:'🏪 咖啡馆',nav_gps:'📍 查找咖啡馆',nav_recommend:'✨ 适合我的',
+    badge_shops:'20家咖啡馆',badge_reviews:'239条评价',brand_sub:'乌兰巴托咖啡馆分析',
+    filter_cluster:'类别',filter_price:'价格',all:'全部',
+    cluster_study:'学习咖啡馆',cluster_business:'商务咖啡馆',cluster_family:'家庭咖啡馆',
+    price_budget:'经济型',price_mid:'中档',price_premium:'高档',
+    overview_title:'城市概览',overview_sub:'乌兰巴托咖啡馆全景',
+    kpi_rating:'平均评分',kpi_rating_sub:'全部咖啡馆',
+    kpi_shops:'咖啡馆总数',kpi_shops_sub:'5个区',
+    kpi_wifi:'WiFi覆盖率',kpi_wifi_sub:'20家中15家',
+    kpi_quiet:'平均安静度',kpi_quiet_sub:'满分10分',
+    kpi_rf:'RF推荐率',kpi_rf_sub:'20家中17家',
+    chart_district_rating:'📍 各区平均评分',chart_cluster_dist:'🗂️ 类别分布',
+    chart_top_shops:'🏆 最佳咖啡馆 — 平均评分',chart_price_breakdown:'💲 价格级别分布',
+    chart_quiet_rating:'🔇 安静度 vs 评分',
+    reviews_title:'评价与情感分析',reviews_sub:'已分析239条顾客评价',
+    chart_visit_purpose:'🎯 按访问目的的评价',chart_customer_type:'👥 顾客类型分布',
+    chart_age_score:'🎂 各年龄段平均评分',chart_nationality:'🌍 各国籍平均评分',
+    chart_gender:'⚥ 性别分布',chart_score_dist:'📈 评分分布',
+    menu_title:'菜单分析',menu_sub:'20家咖啡馆共80个项目',
+    chart_menu_cat:'🍽️ 菜单类别',chart_menu_price:'💰 各类别平均价格（MNT）',
+    chart_signature:'⭐ 每家咖啡馆的招牌产品',chart_top_price:'💎 最贵的产品',
+    chart_cluster_price:'🗂️ 各类别平均菜单价格',
+    ml_title:'ML预测',ml_sub:'随机森林 + 逻辑回归模型',
+    chart_rf_prob:'🤖 随机森林 — 每家咖啡馆推荐概率',
+    ml_pred_summary:'📋 预测摘要',ml_rf_recommended:'RF推荐',
+    ml_rf_rate:'推荐率85%',ml_lr_score:'LR平均预测评分',
+    ml_lr_sub:'线性回归评分',ml_accuracy:'🎯 模型准确率',
+    chart_rf_vs_lr:'📊 RF概率 vs LR预测评分',
+    ml_all_predictions:'🗃️ 所有预测 — 咖啡馆详情',
+    shops_title:'所有咖啡馆',shops_sub:'乌兰巴托共20家咖啡馆',
+    quick_filter:'快速筛选：',tag_wifi:'📶 WiFi',tag_study:'📚 学习',
+    tag_meeting:'💼 会议',tag_family:'👨‍👩‍👧 家庭',tag_quiet:'🔇 非常安静',
+    search_placeholder:'按名称、区域、特点搜索…',
+    chart_features:'🔧 每家咖啡馆的功能',chart_by_district:'🏙️ 各区咖啡馆',
+    shops_directory:'📋 所有咖啡馆目录',
+    gps_title:'☕ 查找最近的咖啡馆',
+    gps_desc:'开启位置权限，在实时地图上查看20家UB咖啡馆，按步行距离排序。',
+    gps_reset:'🔄 重置',gps_locate:'📍 使用我的位置',
+    gps_status_idle:'按"使用我的位置"查找附近咖啡馆。',
+    map_filter:'筛选地图：',all_clusters:'全部类别',
+    cluster_study_short:'学习',cluster_business_short:'商务',cluster_family_short:'家庭',
+    map_title:'📍 乌兰巴托 — 实时街道地图',
+    map_hint:'点击标记查看详情 · 滚动缩放',
+    nearest_title:'最近的咖啡馆',nearest_prompt:'📍 开启位置以按距离排序',
+    rec_title:'适合我的',rec_sub:'告诉我们您的需求 — 我们将为您排列最佳咖啡馆',
+    rec_form_title:'✨ 找到您的完美咖啡馆',
+    rec_form_desc:'回答几个简单问题，我们将为您评分所有20家UB咖啡馆。',
+    q_purpose:'访问目的？',opt_studying:'📚 学习',opt_meeting:'💼 会议',
+    opt_family_out:'👨‍👩‍👧 家庭出游',opt_casual:'☕ 休闲聚会',
+    q_wifi:'WiFi重要性？',opt_wifi_yes:'📶 必须有',opt_wifi_no:'🚫 无所谓',
+    q_price:'偏好价格范围？',opt_budget:'💚 经济型',opt_mid:'💛 中档',
+    opt_premium:'💎 高档',opt_any_price:'🤷 任意',
+    q_quiet:'应该有多安静？',opt_any_noise:'🎵 噪音无所谓',
+    opt_mod_quiet:'🔉 适度安静',opt_very_quiet:'🔇 非常安静（8+）',
+    q_rating:'评分优先级？',opt_any_rating:'⭐ 任意评分',opt_high_rating:'⭐⭐ 仅4.3+',
+    opt_top_rating:'🏆 顶级（4.6+）',q_district:'区域偏好？',opt_anywhere:'📍 任意地点',
+    rec_find_btn:'✨ 查找咖啡馆',rec_reset:'重置偏好',rec_results_title:'您的最佳匹配',
+    showing_x_of_y:'显示{{n}}（共{{total}}）',showing_n_cafes:'显示{{n}}家咖啡馆',
+    tbl_name:'名称',tbl_district:'区域',tbl_price:'价格',tbl_rating:'评分',
+    tbl_quietness:'安静度',tbl_wifi:'WiFi',tbl_study:'学习',tbl_meeting:'会议',
+    tbl_family:'家庭',tbl_cluster:'类别',tbl_shop:'咖啡馆',tbl_rf_pred:'RF预测',
+    tbl_rf_prob:'RF概率',tbl_lr_score:'LR评分',tbl_actual:'实际评分',
+    no_results:'没有找到符合条件的咖啡馆。请尝试其他关键词或清除筛选条件。',
+    yes_text:'✔ 是',no_text:'✘ 否',match_score:'匹配度',
+    scored_cafes:'根据您的偏好为{{n}}家咖啡馆评分',
+    rf_yes:'✅ 是',rf_no:'❌ 否',recommended:'✅ 推荐',not_recommended:'❌ 不推荐',
+    directions:'🗺️ 路线',open_maps:'🗺️ 打开地图',km_away:'公里',m_away:'米',
+    demo_mode:'📍 演示模式 — 使用乌兰巴托市中心作为您的位置。',
+    loc_found:'找到位置！咖啡馆已按步行距离排序。',
+    loc_requesting:'正在请求您的位置…',loc_not_supported:'您的浏览器不支持地理位置。',
+    sig_label:'⭐ 招牌：',
+  }
+};
+
+let currentLang='mn';
+function t(key){return(TRANSLATIONS[currentLang]||TRANSLATIONS.mn)[key]||TRANSLATIONS.en[key]||key;}
+function setLang(lang,btn){
+  currentLang=lang;
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  applyTranslations();
+  // Rebuild dynamic tables/charts labels
+  renderShopsTable();
+  buildML();
+  document.getElementById('searchCount').textContent=
+    t('showing_x_of_y').replace('{{n}}',shops.length).replace('{{total}}',shops.length);
+  const mapCount=document.getElementById('mapCount');
+  if(mapCount)mapCount.textContent=t('showing_n_cafes').replace('{{n}}',20);
+  // Update brand subtitle
+  document.querySelector('.brand-sub').textContent=t('brand_sub');
+}
+function applyTranslations(){
+  // Static data-i18n elements
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key=el.getAttribute('data-i18n');
+    const val=t(key);
+    if(val)el.textContent=val;
+  });
+  // Placeholders
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{
+    const key=el.getAttribute('data-i18n-placeholder');
+    const val=t(key);
+    if(val)el.placeholder=val;
+  });
+  // GPS status idle text (only if not active)
+  const statusEl=document.getElementById('gpsStatusText');
+  if(statusEl&&!statusEl.dataset.active){statusEl.textContent=t('gps_status_idle');}
+}
+
+// Patch requestLocation & clearLocation to use translated strings
+const _origRequestLocation=requestLocation;
+function requestLocation(){
+  const dot=document.getElementById('gpsDot');
+  const statusText=document.getElementById('gpsStatusText');
+  statusText.textContent=t('loc_requesting');
+  statusText.dataset.active='1';
+  dot.className='gps-dot';
+  if(!navigator.geolocation){statusText.textContent=t('loc_not_supported');dot.className='gps-dot error';statusText.dataset.active='';return;}
+  navigator.geolocation.getCurrentPosition(pos=>{
+    userLat=pos.coords.latitude;userLng=pos.coords.longitude;
+    dot.className='gps-dot active';
+    statusText.textContent=t('loc_found');
+    document.getElementById('gpsCoords').textContent=`${userLat.toFixed(4)}°N, ${userLng.toFixed(4)}°E`;
+    if(!leafletMap)initLeaflet();
+    if(userMarker)userMarker.remove();
+    userMarker=L.circleMarker([userLat,userLng],{radius:10,fillColor:'#4285f4',fillOpacity:.9,color:'white',weight:3}).addTo(leafletMap);
+    userMarker.bindPopup('<strong>📍 You are here</strong>').openPopup();
+    leafletMap.setView([userLat,userLng],14);
+    updateNearestList(shops.filter(s=>(mapCluster==='all'||s.cluster===mapCluster)&&(mapPrice==='all'||s.price===mapPrice)));
+  },()=>{
+    userLat=47.9077;userLng=106.9407;
+    dot.className='gps-dot';
+    statusText.textContent=t('demo_mode');
+    document.getElementById('gpsCoords').textContent=`${userLat.toFixed(4)}°N, ${userLng.toFixed(4)}°E`;
+    if(!leafletMap)initLeaflet();
+    if(userMarker)userMarker.remove();
+    userMarker=L.circleMarker([userLat,userLng],{radius:10,fillColor:'#4285f4',fillOpacity:.9,color:'white',weight:3}).addTo(leafletMap);
+    userMarker.bindPopup('<strong>📍 Demo location (UB center)</strong>').openPopup();
+    leafletMap.setView([userLat,userLng],13);
+    updateNearestList(shops.filter(s=>(mapCluster==='all'||s.cluster===mapCluster)&&(mapPrice==='all'||s.price===mapPrice)));
+  },{timeout:8000});
+}
+function clearLocation(){
+  userLat=null;userLng=null;
+  document.getElementById('gpsDot').className='gps-dot';
+  const statusText=document.getElementById('gpsStatusText');
+  statusText.textContent=t('gps_status_idle');
+  statusText.dataset.active='';
+  document.getElementById('gpsCoords').textContent='';
+  if(userMarker){userMarker.remove();userMarker=null;}
+  document.getElementById('nearestList').innerHTML=`<div style="padding:24px;text-align:center;color:var(--muted);font-size:12px">${t('nearest_prompt')}</div>`;
+  document.getElementById('nearestCount').textContent='— cafés';
+}
+
+// ── REFRESH ──
+function refreshCharts(){buildOverview();}
+
+// ── INIT ──
+window.addEventListener('load',()=>{
+  Chart.defaults.font.family='DM Sans';
+  buildOverview();buildReviews();buildMenu();buildML();buildShops();
+  // Apply Mongolian as default language on load
+  setLang('mn', document.querySelector('.lang-btn.active'));
+});
+</script>
+</body>
+</html>
